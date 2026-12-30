@@ -1,0 +1,275 @@
+{
+  "summary": {
+    "provider": "stub:extractive",
+    "embedder": "local",
+    "questions": 17,
+    "retrievalHit": "100% (12/12)",
+    "correctness": "42% (5/12)",
+    "citationAccuracy": "78% (7/9)",
+    "answersWithCorrectCitation": "58% (7/12)",
+    "correctRefusals": "80% (4/5)",
+    "falseRefusals": "25% (3/12)",
+    "errors": 0,
+    "citationsDroppedByGrounding": 0
+  },
+  "rows": [
+    {
+      "id": "a01",
+      "question": "How often should the AQ-200 inlet filter be replaced?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "Replace the inlet filter every 6 months, or sooner at sites next to construction work. [P1]",
+      "cited": [
+        "aq200-manual › Routine maintenance"
+      ],
+      "note": null
+    },
+    {
+      "id": "a02",
+      "question": "At what PM2.5 level is a Red alert raised?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 1,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "On 14 March 2024 the Kirkstall Road sensor raised a Red PM2.5 alert that was later found to be false. [P5]",
+      "cited": [
+        "incident-2024-03-kirkstall › Summary"
+      ],
+      "note": null
+    },
+    {
+      "id": "a03",
+      "question": "How long do the AQ-350 gas cells need to settle after it is switched on?",
+      "answerable": true,
+      "status": "not_found",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "a04",
+      "question": "How long will an AQ-200 keep logging if the mains power fails?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "An internal backup battery keeps it logging for up to 8 hours during a mains failure. [P1]",
+      "cited": [
+        "aq200-manual › Power and connectivity"
+      ],
+      "note": null
+    },
+    {
+      "id": "a05",
+      "question": "What caused the false Red alert at Kirkstall Road in March 2024?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "On 14 March 2024 the Kirkstall Road sensor raised a Red PM2.5 alert that was later found to be false. [P1]",
+      "cited": [
+        "incident-2024-03-kirkstall › Summary"
+      ],
+      "note": null
+    },
+    {
+      "id": "a06",
+      "question": "Who is notified when a Red alert is raised?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 1,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "An Amber alert is raised when the mean exceeds 35 µg/m³. [P3]",
+      "cited": [
+        "alert-thresholds › PM2.5 thresholds"
+      ],
+      "note": null
+    },
+    {
+      "id": "a07",
+      "question": "What tolerance does a sensor have to meet in the particulate span check?",
+      "answerable": true,
+      "status": "not_found",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "a08",
+      "question": "How high above the ground should a sensor inlet be mounted?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "Mount the inlet between 2.5 m and 4 m above ground. [P1]",
+      "cited": [
+        "site-installation-guide › Mounting height and position"
+      ],
+      "note": null
+    },
+    {
+      "id": "a09",
+      "question": "How many valid hourly values are needed before a daily mean is published?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "A daily mean is published only when at least 18 of the 24 hourly values are valid. [P1]",
+      "cited": [
+        "data-quality-flags › Data completeness"
+      ],
+      "note": null
+    },
+    {
+      "id": "a10",
+      "question": "How quickly must a Red alert be acknowledged?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "Before acknowledging a Red alert, check that neighbouring sensors within 2 km show a similar rise; a single sensor rising alone is treated as a possible fault until a technician confirms it. [P1]",
+      "cited": [
+        "duty-officer-handbook › Acknowledging an alert"
+      ],
+      "note": null
+    },
+    {
+      "id": "a11",
+      "question": "Does the AQ-350 have a backup battery?",
+      "answerable": true,
+      "status": "not_found",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "a12",
+      "question": "Why could the daily means not be published after the Bradford Interchange power loss?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "The daily means for 6 and 7 August could not be published because fewer than 18 valid hours were available. [P1]",
+      "cited": [
+        "incident-2024-08-power › Impact"
+      ],
+      "note": null
+    },
+    {
+      "id": "u01",
+      "question": "What is the warranty period for the AQ-350?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u02",
+      "question": "What is the alert threshold for sulphur dioxide?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u03",
+      "question": "How long does the AQ-500 backup battery last?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u04",
+      "question": "How much does a replacement inlet filter cost?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u05",
+      "question": "Who was the duty officer on 14 March 2024?",
+      "answerable": false,
+      "status": "answered",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 1,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "On 14 March 2024 the Kirkstall Road sensor raised a Red PM2.5 alert that was later found to be false. [P4]",
+      "cited": [
+        "incident-2024-03-kirkstall › Summary"
+      ],
+      "note": null
+    }
+  ]
+}
