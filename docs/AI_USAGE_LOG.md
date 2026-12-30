@@ -8,6 +8,17 @@ The first version of all three tasks: schemas, sample data and documents, spatia
 
 Decided by the candidate: use retrieval in Task 3 and build it first, use Turf.js with the draw-an-area feature, put all three tasks in one app, deploy on GCP, including the main choices in the deployment plan, and the look: beUI components with a black map style based on a reference image.
 
+## Libraries considered for Task 3
+
+The candidate suggested both. The agent looked into them and recommended against each, and the candidate kept the existing code.
+
+| Library | Finding | Outcome |
+| --- | --- | --- |
+| LlamaIndex.TS | Its repository says it is deprecated and no longer maintained. The Python version would need a second service. | Not used |
+| RagLeap (`@ragleap/rag` 0.2.0) | Read the package source, did not run it. Its hybrid search is close to ours, but it splits text by word count with no built-in section field, lists every passage sent as a citation, and does not use Zod. First released in October 2026. | Not used |
+
+With nine documents, one SQL query and a short pipeline are easier to test and explain.
+
 ## Found and corrected while testing
 
 | Task | Problem | How it showed up | Fix |
