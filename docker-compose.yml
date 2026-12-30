@@ -1,0 +1,41 @@
+services:
+  db:
+    build: ./docker/db
+    # The official PostGIS image is amd64 only; on Apple silicon Docker emulates it.
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: plotwise
+      POSTGRES_PASSWORD: plotwise
+      POSTGRES_DB: plotwise
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h forces TCP: the image's init phase only listens on the socket, so
+      # this does not report healthy until the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U plotwise -d plotwise"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://plotwise:plotwise@db:5432/plotwise
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      EMBEDDINGS: ${EMBEDDINGS:-local}
+      MODEL_CACHE_DIR: /models
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - model-cache:/models
+
+volumes:
+  db-data:
+  model-cache:
