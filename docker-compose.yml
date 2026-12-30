@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: plotwise
       POSTGRES_DB: plotwise
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -27,12 +27,13 @@ services:
     environment:
       DATABASE_URL: postgres://plotwise:plotwise@db:5432/plotwise
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       LLM_MODEL: ${LLM_MODEL:-}
       EMBEDDINGS: ${EMBEDDINGS:-local}
       MODEL_CACHE_DIR: /models
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "${APP_PORT:-3003}:3003"
     volumes:
       - model-cache:/models
 

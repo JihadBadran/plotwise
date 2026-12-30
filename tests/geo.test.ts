@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import { describe, expect, it } from "vitest";
-import { areaKm2, countInside, coveredShare, isSelfCrossing, nearest, searchCircle } from "@/lib/geo";
+import { areaKm2, countInside, coveredShare, isSelfCrossing, lineBounds, nearest, searchCircle } from "@/lib/geo";
 import { WithinRequestSchema } from "@/lib/sensors/schema";
 
 const poly = (...ring: [number, number][]): Polygon => ({ type: "Polygon", coordinates: [ring] });
@@ -20,6 +20,9 @@ describe("study-area geometry", () => {
     // 0.1° at the equator is about 11.1 km a side.
     expect(areaKm2(SQUARE)).toBeGreaterThan(122);
     expect(areaKm2(SQUARE)).toBeLessThan(125);
+  });
+  it("bounds a line as west, south, east, north", () => {
+    expect(lineBounds({ type: "LineString", coordinates: [[1, 5], [-2, 7], [3, 4]] })).toEqual([-2, 4, 3, 7]);
   });
   it("counts only points inside", () => {
     expect(countInside(points([0.05, 0.05], [0.2, 0.05], [0.01, 0.09]), SQUARE)).toBe(2);

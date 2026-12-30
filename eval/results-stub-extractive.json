@@ -2,13 +2,13 @@
   "summary": {
     "provider": "stub:extractive",
     "embedder": "local",
-    "questions": 17,
-    "retrievalHit": "100% (12/12)",
-    "correctness": "42% (5/12)",
-    "citationAccuracy": "78% (7/9)",
-    "answersWithCorrectCitation": "58% (7/12)",
-    "correctRefusals": "80% (4/5)",
-    "falseRefusals": "25% (3/12)",
+    "questions": 22,
+    "retrievalHit": "100% (15/15)",
+    "correctness": "33% (5/15)",
+    "citationAccuracy": "80% (8/10)",
+    "answersWithCorrectCitation": "53% (8/15)",
+    "correctRefusals": "86% (6/7)",
+    "falseRefusals": "33% (5/15)",
     "errors": 0,
     "citationsDroppedByGrounding": 0
   },
@@ -200,6 +200,50 @@
       "note": null
     },
     {
+      "id": "s01",
+      "question": "Which of the selected sensors is under maintenance?",
+      "answerable": true,
+      "status": "not_found",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "s02",
+      "question": "Which sensors in the selected area have a 24-hour PM2.5 mean above the Amber level?",
+      "answerable": true,
+      "status": "not_found",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "s03",
+      "question": "How many sensors are in the area I drew?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": false,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "Area 1 is an area the user drew on the map: 13.15 km², centred near 53.7900° N, 1.5500° W. [P7]",
+      "cited": [
+        "map-selection › Area 1"
+      ],
+      "note": null
+    },
+    {
       "id": "u01",
       "question": "What is the warranty period for the AQ-350?",
       "answerable": false,
@@ -269,6 +313,34 @@
       "cited": [
         "incident-2024-03-kirkstall › Summary"
       ],
+      "note": null
+    },
+    {
+      "id": "u06",
+      "question": "What is the latest NO2 reading at the selected sensors?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u07",
+      "question": "Which of the selected sensors is under maintenance?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not contain an answer to this question.",
+      "cited": [],
       "note": null
     }
   ]

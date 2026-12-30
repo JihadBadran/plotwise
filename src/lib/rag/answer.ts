@@ -113,11 +113,12 @@ export function groundAnswer(output: unknown, passages: RetrievedChunk[]): Groun
 
 export async function answerQuestion(
   question: string,
-  deps: { model?: AnswerModel; topK?: number } = {},
+  deps: { model?: AnswerModel; topK?: number; extra?: RetrievedChunk[] } = {},
 ): Promise<AskResponse> {
   const model = deps.model ?? getAnswerModel();
   const embedder = getEmbedder().name;
-  const passages = await retrieve(question, { topK: deps.topK });
+  // The map selection goes after the documents, so document labels do not move.
+  const passages = [...(await retrieve(question, { topK: deps.topK })), ...(deps.extra ?? [])];
   const retrieved = passages.map((p, i) => ({
     label: passageLabel(i),
     document: p.documentTitle,

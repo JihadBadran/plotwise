@@ -15,6 +15,8 @@ const CORPUS_DIR = path.resolve(process.cwd(), "corpus");
 async function main() {
   const embedder = getEmbedder();
   const files = (await readdir(CORPUS_DIR)).filter((f) => f.endsWith(".md")).sort();
+  // An empty folder is a broken setup, and the cleanup below would delete everything.
+  if (files.length === 0) throw new Error(`no .md files found in ${CORPUS_DIR}`);
   let chunkTotal = 0;
 
   for (const file of files) {
@@ -67,7 +69,16 @@ async function main() {
       client.release();
     }
   }
-  console.log(`done: ${files.length} documents, ${chunkTotal} chunks written, embedder=${embedder.name}`);
+
+  // Drop documents whose file is gone, so they can no longer be cited.
+  const removed = await query<{ slug: string }>(
+    "DELETE FROM documents WHERE slug <> ALL($1::text[]) RETURNING slug",
+    [files.map((f) => f.replace(/\.md$/, ""))],
+  );
+  for (const { slug } of removed) console.log(`removed    ${slug}`);
+  console.log(
+    `done: ${files.length} documents, ${chunkTotal} chunks written, ${removed.length} removed, embedder=${embedder.name}`,
+  );
 }
 
 main()

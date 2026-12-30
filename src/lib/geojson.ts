@@ -21,6 +21,10 @@ export const DrawnAreaSchema = z.object({
 export type DrawnArea = z.infer<typeof DrawnAreaSchema>;
 
 export const PointSchema = z.object({ type: z.literal("Point"), coordinates: PositionSchema });
+export const LineStringSchema = z.object({
+  type: z.literal("LineString"),
+  coordinates: z.array(PositionSchema),
+});
 export const PolygonSchema = z.object({
   type: z.literal("Polygon"),
   coordinates: z.array(z.array(PositionSchema)),

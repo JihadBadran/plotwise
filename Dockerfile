@@ -8,6 +8,6 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
-EXPOSE 3000
+EXPOSE 3003
 # Migrations, seed and ingestion are idempotent, so they run on every start.
 CMD ["sh", "-c", "npm run setup && npm start"]

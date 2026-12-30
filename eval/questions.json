@@ -24,6 +24,14 @@
   { "id": "a12", "answerable": true, "question": "Why could the daily means not be published after the Bradford Interchange power loss?",
     "expected": [{ "doc": "incident-2024-08-power", "section": "Impact" }, { "doc": "data-quality-flags", "section": "Data completeness" }], "mustInclude": [["18"]] },
 
+  { "id": "s01", "answerable": true, "question": "Which of the selected sensors is under maintenance?", "selection": { "areas": [{ "label": "Area 1", "area": { "type": "Polygon", "coordinates": [[[-1.58, 53.775], [-1.52, 53.775], [-1.52, 53.805], [-1.58, 53.805], [-1.58, 53.775]]] } }] },
+    "expected": [{ "doc": "map-selection", "section": "Area 1" }], "mustInclude": [["LDS-007", "Hunslet Road"]] },
+  { "id": "s02", "answerable": true, "question": "Which sensors in the selected area have a 24-hour PM2.5 mean above the Amber level?", "selection": { "areas": [{ "label": "Area 1", "area": { "type": "Polygon", "coordinates": [[[-1.58, 53.775], [-1.52, 53.775], [-1.52, 53.805], [-1.58, 53.805], [-1.58, 53.775]]] } }] },
+    "expected": [{ "doc": "map-selection", "section": "Area 1" }, { "doc": "alert-thresholds", "section": "PM2.5 thresholds" }], "mustInclude": [["LDS-005", "Armley"], ["LDS-007", "Hunslet"]],
+    "note": "Needs the selection (36.7 and 39.5) combined with the threshold (35) from the documents." },
+  { "id": "s03", "answerable": true, "question": "How many sensors are in the area I drew?", "selection": { "areas": [{ "label": "Area 1", "area": { "type": "Polygon", "coordinates": [[[-1.58, 53.775], [-1.52, 53.775], [-1.52, 53.805], [-1.58, 53.805], [-1.58, 53.775]]] } }] },
+    "expected": [{ "doc": "map-selection", "section": "Area 1" }], "mustInclude": [["4", "four"]] },
+
   { "id": "u01", "answerable": false, "question": "What is the warranty period for the AQ-350?",
     "note": "The manual is retrieved but never mentions warranty." },
   { "id": "u02", "answerable": false, "question": "What is the alert threshold for sulphur dioxide?",
@@ -33,5 +41,9 @@
   { "id": "u04", "answerable": false, "question": "How much does a replacement inlet filter cost?",
     "note": "Replacement interval is documented, price is not." },
   { "id": "u05", "answerable": false, "question": "Who was the duty officer on 14 March 2024?",
-    "note": "The incident note and handbook mention the role, never a name." }
+    "note": "The incident note and handbook mention the role, never a name." },
+  { "id": "u06", "answerable": false, "question": "What is the latest NO2 reading at the selected sensors?", "selection": { "areas": [{ "label": "Area 1", "area": { "type": "Polygon", "coordinates": [[[-1.58, 53.775], [-1.52, 53.775], [-1.52, 53.805], [-1.58, 53.805], [-1.58, 53.775]]] } }] },
+    "note": "The selection gives PM2.5 only." },
+  { "id": "u07", "answerable": false, "question": "Which of the selected sensors is under maintenance?",
+    "note": "Nothing is selected, so there is nothing to answer from." }
 ]
