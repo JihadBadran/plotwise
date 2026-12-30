@@ -8,7 +8,7 @@ One app covering all three tasks, sharing a database, map code and Docker setup.
 | 2. Delivery-Zone Capacity and Cost Planner | `/planner` | [task-2-writeup.md](docs/task-2-writeup.md) |
 | 3. Air-Quality Sensor Assistant | `/assistant` | [task-3-writeup.md](docs/task-3-writeup.md), [deployment plan](docs/DEPLOYMENT.md) |
 
-Also: [AI-usage log](docs/AI_USAGE_LOG.md). Stack: TypeScript, Next.js (App Router), React, Tailwind, PostgreSQL with PostGIS and pgvector, MapLibre GL JS, Turf.js, Zod.
+Also: [AI-usage log](docs/AI_USAGE_LOG.md). Stack: TypeScript, Next.js (App Router), React, Tailwind, PostgreSQL with PostGIS and pgvector, MapLibre GL JS, Turf.js, Zod, [beUI](https://beui.dev) components.
 
 ## Run it
 
@@ -32,7 +32,8 @@ For local development: `docker compose up -d db`, then `npm ci`, `npm run setup`
 | `src/lib/*/repo.ts` | all database access: raw, parameterised SQL, no ORM |
 | `src/lib/*/schema.ts` | Zod schemas for every request and response |
 | `src/app/api` | route handlers |
-| `src/components` | UI; `components/map` is shared by the three pages |
+| `src/components` | UI; `components/map` is shared by the three pages, including the dark map style in `darkStyle.ts` |
+| `src/components/motion`, `src/components/agents` | beUI components, copied in as source (MIT, `licenses/beui.txt`) |
 
 Coordinates are stored as `geometry` in SRID 4326. Anything measured in metres is cast to `geography`; containment stays in `geometry`. Each has a matching GiST index.
 

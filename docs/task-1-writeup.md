@@ -8,7 +8,9 @@
 
 **Checked independently.** For an area of central London, the API reported 98.91% covered at 400 m. Of 40,000 random points in the same area, 98.94% had a station within 400 m.
 
-**Libraries.** MapLibre has no drawing tool, so terra-draw handles drawing and editing.
+**Libraries.** MapLibre has no drawing tool, so terra-draw handles drawing and editing. Buttons, tabs, sliders and inputs are beUI components, kept in the repo as source. Its files needed a few small type assertions for this project's stricter TypeScript settings.
+
+**Map style.** The basemap is black with roads in white, brighter and wider for more important ones, so the data colours stand out.
 
 ## Trade-offs and limits
 

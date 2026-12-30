@@ -6,7 +6,7 @@ Tool: Claude Code, in a cloud session.
 
 The first version of all three tasks: schemas, sample data and documents, spatial queries, planning engine, retrieval, prompts, API, UI, tests, evaluation set, Docker setup and these documents.
 
-Decided by the candidate: use retrieval in Task 3 and build it first, use Turf.js with the draw-an-area feature, put all three tasks in one app, and deploy on GCP, including the main choices in the deployment plan.
+Decided by the candidate: use retrieval in Task 3 and build it first, use Turf.js with the draw-an-area feature, put all three tasks in one app, deploy on GCP, including the main choices in the deployment plan, and the look: beUI components with a black map style based on a reference image.
 
 ## Found and corrected while testing
 
@@ -19,6 +19,8 @@ Decided by the candidate: use retrieval in Task 3 and build it first, use Turf.j
 | All | PostGIS image has no Apple silicon build | Inspecting the image manifest | Set the platform in compose |
 | 1 | The drawing tool's fill hid the coverage gaps | Screenshot | Make the fill almost clear |
 | 1 | Area shown did not equal covered plus gaps | Comparing the panel's figures | Show the PostGIS area once it arrives |
+| 1 | Coverage estimate blinked off when a corner was placed | Browser test | Ignore repeated points in the crossing check; add a test |
+| 2 | Daily cost was cut off on phones | Screenshot | Two columns on narrow screens |
 | 3 | "Outline crosses itself" shown while still drawing | Browser test | Warn only once the area is finished |
 
 ## Checked independently
