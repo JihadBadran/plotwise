@@ -166,7 +166,7 @@ export function DeliveryPlanner() {
           <section className={error ? "opacity-50" : ""}>
             <h2 className="font-semibold">Zones</h2>
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full tabular-nums [&_td]:pl-3 [&_th]:whitespace-nowrap">
+              <table className="w-full tabular-nums [&_td]:pl-3 [&_th+th]:pl-3 [&_th]:whitespace-nowrap">
                 <thead>
                   <tr className="border-b border-border-strong text-right text-xs text-muted-foreground">
                     <th className="py-1 text-left font-medium">Zone</th>
