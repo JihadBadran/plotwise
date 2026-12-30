@@ -28,6 +28,10 @@ describe("study-area geometry", () => {
     expect(isSelfCrossing(SQUARE)).toBe(false);
     expect(isSelfCrossing(BOWTIE)).toBe(true);
   });
+  it("does not treat a repeated corner as a crossing", () => {
+    expect(isSelfCrossing(poly([0, 0], [0.1, 0], [0.1, 0.1], [0.1, 0.1], [0, 0]))).toBe(false);
+    expect(isSelfCrossing(poly([0, 0], [0.1, 0], [0.1, 0], [0, 0]))).toBe(false);
+  });
   it("draws the search circle at the right size", () => {
     expect(areaKm2(searchCircle(-1.55, 53.8, 2000).geometry)).toBeCloseTo(Math.PI * 4, 0);
   });

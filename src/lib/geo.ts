@@ -28,7 +28,13 @@ export function countInside(sensors: FeatureCollection<Point>, polygon: Polygon)
 }
 
 export function isSelfCrossing(polygon: Polygon): boolean {
-  return kinks(turfPolygon(polygon.coordinates)).features.length > 0;
+  // While drawing, the pointer often sits on the last corner. A repeated point
+  // is not a crossing, but Turf would report one.
+  const rings = polygon.coordinates.map((ring) =>
+    ring.filter((p, i) => i === 0 || p[0] !== ring[i - 1]![0] || p[1] !== ring[i - 1]![1]),
+  );
+  if (rings.some((ring) => ring.length < 4)) return false;
+  return kinks(turfPolygon(rings)).features.length > 0;
 }
 
 export function searchCircle(lng: number, lat: number, radiusM: number): Feature<Polygon> {
