@@ -2,7 +2,7 @@
  * Text embeddings behind a small interface so ingestion and querying are
  * guaranteed to use the same model.
  *
- *  - "local": all-MiniLM-L6-v2 run in-process with ONNX (no API key, ~25 MB
+ *  - "local": all-MiniLM-L6-v2 run in-process with ONNX (no API key, ~90 MB
  *    download on first use, cached on disk).
  *  - "hash":  deterministic feature hashing. Not semantic; exists so unit tests
  *    and CI can run with no network. Never the default.
@@ -51,7 +51,11 @@ const localEmbedder: Embedder = {
       const { pipeline, env } = await import("@huggingface/transformers");
       if (process.env.MODEL_CACHE_DIR) env.cacheDir = process.env.MODEL_CACHE_DIR;
       return (await pipeline("feature-extraction", LOCAL_MODEL)) as unknown as Extractor;
-    })();
+    })().catch((err) => {
+      // Do not keep a failed load: the next call tries again.
+      extractorPromise = null;
+      throw err;
+    });
     const extractor = await extractorPromise;
     const output = await extractor(texts, { pooling: "mean", normalize: true });
     return output.tolist();

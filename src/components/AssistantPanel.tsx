@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThinkingShimmer } from "@/components/agents/loading-states/thinking-shimmer";
 import { Notice } from "@/components/Notice";
 import { Button } from "@/components/motion/button/base";
 import { Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger } from "@/components/motion/collapsible";
 import { Input } from "@/components/motion/input";
+import type { MapSelection } from "@/components/SensorMap";
 import type { AskResponse } from "@/lib/rag/schema";
 
+const SELECTION_EXAMPLE = "Which of the selected sensors are above the Amber PM2.5 level?";
 const EXAMPLES = [
   "How often is the AQ-200 inlet filter replaced?",
   "When is a Red PM2.5 alert raised and who is notified?",
@@ -27,7 +29,7 @@ const STATUS_STYLE: Record<AskResponse["status"], string> = {
   error: "border-destructive/40 bg-destructive/5",
 };
 
-export function AssistantPanel() {
+export function AssistantPanel({ selection }: { selection: MapSelection | null }) {
   const [question, setQuestion] = useState("");
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,8 @@ export function AssistantPanel() {
       const res = await fetch("/api/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: q }),
+        // Whatever is selected on the map when the question is asked goes with it.
+        body: JSON.stringify({ question: q, selection: selection?.request }),
       });
       const body = await res.json();
       update = res.ok
@@ -66,7 +69,7 @@ export function AssistantPanel() {
       <header className="border-b border-border-strong px-4 py-3">
         <h1 className="text-base font-semibold">Air-Quality Sensor Assistant</h1>
         <p className="text-sm text-muted-foreground">
-          Answers come only from the team&apos;s documents and cite their source.
+          Answers come only from the team&apos;s documents and your map selection, and cite their source.
         </p>
       </header>
 
@@ -91,11 +94,17 @@ export function AssistantPanel() {
         </Button>
       </form>
 
+      <p className="border-b border-border-strong px-4 py-2 text-xs text-muted-foreground" aria-live="polite">
+        {selection
+          ? `Sent with your question: ${selection.summary}.`
+          : "Nothing is selected on the map. Draw an area or search near a point to ask about its sensors."}
+      </p>
+
       <div className="min-h-0 flex-1 space-y-4 overflow-auto p-3">
         {exchanges.length === 0 && (
           <div className="space-y-2 text-sm">
             <p className="text-muted-foreground">Try one of these:</p>
-            {EXAMPLES.map((ex) => (
+            {(selection ? [SELECTION_EXAMPLE, ...EXAMPLES] : EXAMPLES).map((ex) => (
               <Button
                 key={ex}
                 variant="outline"
@@ -110,13 +119,29 @@ export function AssistantPanel() {
         {exchanges.map((ex, i) => (
           <article key={exchanges.length - i} className="space-y-2 text-sm">
             <p className="font-medium">{ex.question}</p>
-            {!ex.response && !ex.error && <p role="status"><ThinkingShimmer>Searching the documents…</ThinkingShimmer></p>}
+            {!ex.response && !ex.error && <Waiting />}
             {ex.error && <Notice variant="destructive">{ex.error}</Notice>}
             {ex.response && <Answer response={ex.response} />}
           </article>
         ))}
       </div>
     </>
+  );
+}
+
+// Mounted only while waiting, so the timer is cleared when the answer arrives.
+function Waiting() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 8_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status">
+      <ThinkingShimmer>
+        {slow ? "Still working. This can take up to 90 seconds." : "Searching the documents…"}
+      </ThinkingShimmer>
+    </p>
   );
 }
 
@@ -129,6 +154,8 @@ function Answer({ response }: { response: AskResponse }) {
         </p>
       )}
       <p>{response.answer}</p>
+      {/* The reason for a failure should not need a click. */}
+      {response.status === "error" && response.meta.note && <p className="mt-1">{response.meta.note}</p>}
 
       {response.citations.length > 0 && (
         <ul className="mt-3 space-y-2">
@@ -153,11 +180,13 @@ function Answer({ response }: { response: AskResponse }) {
         <ol className="space-y-0.5">
           {response.retrieved.map((r) => (
             <li key={r.label}>
-              {r.label} · {r.document} · {r.section} ({r.score.toFixed(4)})
+              {r.label} · {r.document} · {r.section}
+              {/* The map selection is included, not ranked, so it has no score. */}
+              {r.documentSlug !== "map-selection" && ` (${r.score.toFixed(4)})`}
             </li>
           ))}
         </ol>
-        {response.meta.note && <p className="mt-1">Note: {response.meta.note}</p>}
+        {response.status !== "error" && response.meta.note && <p className="mt-1">Note: {response.meta.note}</p>}
         </CollapsibleContent>
       </Collapsible>
     </div>

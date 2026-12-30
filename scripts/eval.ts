@@ -14,6 +14,8 @@ import { z } from "zod";
 import { closePool } from "../src/lib/db";
 import { answerQuestion } from "../src/lib/rag/answer";
 import { getAnswerModel } from "../src/lib/rag/llm";
+import { AskSelectionSchema } from "../src/lib/rag/schema";
+import { selectionPassages } from "../src/lib/rag/selection";
 
 const QuestionSchema = z.object({
   id: z.string(),
@@ -22,6 +24,8 @@ const QuestionSchema = z.object({
   expected: z.array(z.object({ doc: z.string(), section: z.string() })).default([]),
   mustInclude: z.array(z.array(z.string())).default([]),
   note: z.string().optional(),
+  // A map selection sent with the question, as the page would send it.
+  selection: AskSelectionSchema.optional(),
 });
 
 const pct = (n: number, d: number) => (d === 0 ? "n/a" : `${((100 * n) / d).toFixed(0)}% (${n}/${d})`);
@@ -34,7 +38,9 @@ async function main() {
   const rows = [];
 
   for (const q of questions) {
-    const res = await answerQuestion(q.question, { model });
+    const extra = await selectionPassages(q.selection);
+    if (!extra) throw new Error(`${q.id}: the selection has an invalid area`);
+    const res = await answerQuestion(q.question, { model, extra });
     const isExpected = (slug: string, section: string) =>
       q.expected.some((e) => e.doc === slug && e.section === section);
     const answerText = res.answer.toLowerCase();

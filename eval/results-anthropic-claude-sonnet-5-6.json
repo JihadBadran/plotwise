@@ -1,0 +1,366 @@
+{
+  "summary": {
+    "provider": "anthropic:claude-sonnet-5-6",
+    "embedder": "local",
+    "questions": 22,
+    "retrievalHit": "100% (15/15)",
+    "correctness": "100% (15/15)",
+    "citationAccuracy": "92% (24/26)",
+    "answersWithCorrectCitation": "100% (15/15)",
+    "correctRefusals": "100% (7/7)",
+    "falseRefusals": "0% (0/15)",
+    "errors": 0,
+    "citationsDroppedByGrounding": 0
+  },
+  "rows": [
+    {
+      "id": "a01",
+      "question": "How often should the AQ-200 inlet filter be replaced?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "Replace the AQ-200 inlet filter every 6 months, or sooner at sites next to construction work [P1].",
+      "cited": [
+        "aq200-manual › Routine maintenance"
+      ],
+      "note": null
+    },
+    {
+      "id": "a02",
+      "question": "At what PM2.5 level is a Red alert raised?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 2,
+      "citedCorrect": 2,
+      "dropped": 0,
+      "answer": "A Red PM2.5 alert is raised when the rolling 24-hour mean at a sensor exceeds 55 µg/m³ [P1].",
+      "cited": [
+        "alert-thresholds › PM2.5 thresholds",
+        "alert-thresholds › PM2.5 thresholds"
+      ],
+      "note": null
+    },
+    {
+      "id": "a03",
+      "question": "How long do the AQ-350 gas cells need to settle after it is switched on?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 2,
+      "citedCorrect": 2,
+      "dropped": 0,
+      "answer": "The AQ-350's electrochemical gas cells need 48 hours to stabilise after power-on [P2]. Readings taken in that period are flagged WARMUP and must not be used for alerts or published statistics [P2].",
+      "cited": [
+        "aq350-manual › Warm-up and stabilisation",
+        "aq350-manual › Warm-up and stabilisation"
+      ],
+      "note": null
+    },
+    {
+      "id": "a04",
+      "question": "How long will an AQ-200 keep logging if the mains power fails?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "The AQ-200's internal backup battery keeps it logging for up to 8 hours during a mains failure [P1].",
+      "cited": [
+        "aq200-manual › Power and connectivity"
+      ],
+      "note": null
+    },
+    {
+      "id": "a05",
+      "question": "What caused the false Red alert at Kirkstall Road in March 2024?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "Dense fog pushed relative humidity to 97 %, and a fault in firmware version 2.3.1 stopped the HUMIDITY flag being applied, so the inflated readings were included in the 24-hour mean [P5].",
+      "cited": [
+        "incident-2024-03-kirkstall › Cause"
+      ],
+      "note": null
+    },
+    {
+      "id": "a06",
+      "question": "Who is notified when a Red alert is raised?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 2,
+      "citedCorrect": 2,
+      "dropped": 0,
+      "answer": "A Red alert pages the duty officer and emails the regional public health contact [P1]. If it is not acknowledged within 30 minutes, it escalates to the network manager [P1].",
+      "cited": [
+        "alert-thresholds › Who is notified",
+        "alert-thresholds › Who is notified"
+      ],
+      "note": null
+    },
+    {
+      "id": "a07",
+      "question": "What tolerance does a sensor have to meet in the particulate span check?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "In the particulate span check, the sensor passes if its hourly PM2.5 values are within ±15 % of the reference monitor across the 72-hour co-location period [P1].",
+      "cited": [
+        "calibration-procedure › Span check for particulates"
+      ],
+      "note": null
+    },
+    {
+      "id": "a08",
+      "question": "How high above the ground should a sensor inlet be mounted?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "Mount the sensor inlet between 2.5 m and 4 m above ground [P1].",
+      "cited": [
+        "site-installation-guide › Mounting height and position"
+      ],
+      "note": null
+    },
+    {
+      "id": "a09",
+      "question": "How many valid hourly values are needed before a daily mean is published?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "A daily mean is published only when at least 18 of the 24 hourly values are valid [P1].",
+      "cited": [
+        "data-quality-flags › Data completeness"
+      ],
+      "note": null
+    },
+    {
+      "id": "a10",
+      "question": "How quickly must a Red alert be acknowledged?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 3,
+      "citedCorrect": 3,
+      "dropped": 0,
+      "answer": "A Red alert must be acknowledged within 30 minutes [P1], otherwise it escalates to the network manager [P2]. Before acknowledging it, check that neighbouring sensors within 2 km show a similar rise [P1].",
+      "cited": [
+        "duty-officer-handbook › Acknowledging an alert",
+        "alert-thresholds › Who is notified",
+        "duty-officer-handbook › Acknowledging an alert"
+      ],
+      "note": null
+    },
+    {
+      "id": "a11",
+      "question": "Does the AQ-350 have a backup battery?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "No, the AQ-350 has no internal battery, so a mains failure stops logging immediately [P4].",
+      "cited": [
+        "aq350-manual › Power and connectivity"
+      ],
+      "note": null
+    },
+    {
+      "id": "a12",
+      "question": "Why could the daily means not be published after the Bradford Interchange power loss?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 5,
+      "citedCorrect": 3,
+      "dropped": 0,
+      "answer": "The daily means for 6 and 7 August 2024 could not be published because fewer than 18 valid hours were available [P1], the minimum needed out of 24 hourly values [P3]. The site lost mains power for 31 hours, with no data recorded in that period [P4], and after power returned a further 48 hours of gas readings were flagged WARMUP [P1], which are excluded from published daily means [P2].",
+      "cited": [
+        "incident-2024-08-power › Impact",
+        "data-quality-flags › Data completeness",
+        "incident-2024-08-power › Summary",
+        "incident-2024-08-power › Impact",
+        "data-quality-flags › How flags affect published data"
+      ],
+      "note": null
+    },
+    {
+      "id": "s01",
+      "question": "Which of the selected sensors is under maintenance?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "LDS-007 Hunslet Road is the only selected sensor with maintenance status [P7].",
+      "cited": [
+        "map-selection › Area 1"
+      ],
+      "note": null
+    },
+    {
+      "id": "s02",
+      "question": "Which sensors in the selected area have a 24-hour PM2.5 mean above the Amber level?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 3,
+      "citedCorrect": 3,
+      "dropped": 0,
+      "answer": "Two selected sensors are above the Amber level of 35 µg/m³ [P1]: LDS-005 Armley Gyratory at 36.7 µg/m³ and LDS-007 Hunslet Road at 39.5 µg/m³, though LDS-007 is in maintenance status [P7].",
+      "cited": [
+        "alert-thresholds › PM2.5 thresholds",
+        "map-selection › Area 1",
+        "map-selection › Area 1"
+      ],
+      "note": null
+    },
+    {
+      "id": "s03",
+      "question": "How many sensors are in the area I drew?",
+      "answerable": true,
+      "status": "answered",
+      "retrievalHit": true,
+      "correct": true,
+      "citations": 1,
+      "citedCorrect": 1,
+      "dropped": 0,
+      "answer": "The area you drew (Area 1) contains 4 sensors: LDS-001, LDS-004, LDS-005 and LDS-007 [P7].",
+      "cited": [
+        "map-selection › Area 1"
+      ],
+      "note": null
+    },
+    {
+      "id": "u01",
+      "question": "What is the warranty period for the AQ-350?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents cover the AQ-350's measurements, operating conditions and warm-up, but do not state its warranty period.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u02",
+      "question": "What is the alert threshold for sulphur dioxide?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not state an alert threshold for sulphur dioxide; the thresholds they give are for PM2.5, PM10 and NO2.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u03",
+      "question": "How long does the AQ-500 backup battery last?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not cover an AQ-500. They give backup battery information only for other sensors, which should not be assumed to apply to it.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u04",
+      "question": "How much does a replacement inlet filter cost?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents say to replace the AQ-200 inlet filter every 6 months, or sooner at sites next to construction work, but do not state what a replacement filter costs.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u05",
+      "question": "Who was the duty officer on 14 March 2024?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The documents do not name the duty officer on 14 March 2024; they cover duty officer hours and the false Red alert that day, but not who was on duty.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u06",
+      "question": "What is the latest NO2 reading at the selected sensors?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "The map selection gives only 24-hour mean PM2.5 figures and reading times for the selected sensors, not any NO2 readings.",
+      "cited": [],
+      "note": null
+    },
+    {
+      "id": "u07",
+      "question": "Which of the selected sensors is under maintenance?",
+      "answerable": false,
+      "status": "not_found",
+      "retrievalHit": false,
+      "correct": false,
+      "citations": 0,
+      "citedCorrect": 0,
+      "dropped": 0,
+      "answer": "Nothing is selected on the map, so I can't tell which sensors are under maintenance. Select an area on the map and ask again.",
+      "cited": [],
+      "note": null
+    }
+  ]
+}
