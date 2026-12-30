@@ -1,5 +1,5 @@
 {
-  "name": "plotwise-air-quality-assistant",
+  "name": "plotwise-orientation-tasks",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,6 +19,7 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "@huggingface/transformers": "^4.4.0",
     "@turf/turf": "^7.5.1",
+    "decimal.js": "^10.6.0",
     "maplibre-gl": "^6.23.1",
     "next": "^15.5.31",
     "pg": "^8.23.1",
