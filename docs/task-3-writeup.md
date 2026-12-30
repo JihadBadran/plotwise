@@ -1,4 +1,4 @@
-# Evaluation write-up
+# Task 3 write-up: evaluation of the assistant
 
 The set in `eval/questions.json` has 17 questions: 12 answerable and 5 not. The unanswerable ones are near misses on purpose, for example a warranty period for a sensor whose manual never mentions warranty.
 

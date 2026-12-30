@@ -1,24 +1,31 @@
-# AI-usage log: Task 3
+# AI-usage log
 
 Tool: Claude Code, in a cloud session.
 
 ## Delegated to the agent
 
-Everything in this first version: schema, sample data and documents, retrieval, prompts, grounding check, API, map UI, tests, evaluation set, Docker setup and these documents.
+The first version of all three tasks: schemas, sample data and documents, spatial queries, planning engine, retrieval, prompts, API, UI, tests, evaluation set, Docker setup and these documents.
 
-Decided by the candidate: build the RAG task first, and use Turf.js for the draw-an-area feature.
+Decided by the candidate: use retrieval in Task 3 and build it first, use Turf.js with the draw-an-area feature, put all three tasks in one app, and deploy on GCP, including the main choices in the deployment plan.
 
 ## Found and corrected while testing
 
-| Problem | How it showed up | Fix |
-| --- | --- | --- |
-| Map data never drew: MapLibre 6 could not find its worker under Next.js | Browser test (type check and build both passed) | Set the worker URL explicitly |
-| Map had zero height: MapLibre's CSS overrode the layout class | Screenshot | Size the container explicitly |
-| TypeScript 7 broke the Next.js 15 build | Build failure | Pin TypeScript 5 |
-| Database image relied on an apt mirror | Image build failure | Copy pgvector from its official image |
-| Copied pgvector needed a newer glibc than the PostGIS image | Loading the extension in the built image | Use the Bookworm variant |
-| PostGIS image has no Apple silicon build | Inspecting the image manifest | Set the platform in compose |
-| "Outline crosses itself" shown while still drawing | Browser test | Warn only once the area is finished |
+| Task | Problem | How it showed up | Fix |
+| --- | --- | --- | --- |
+| All | Map data never drew: MapLibre 6 could not find its worker under Next.js | Browser test (type check and build both passed) | Set the worker URL explicitly |
+| All | Map had zero height: MapLibre's CSS overrode the layout class | Screenshot | Size the container explicitly |
+| All | TypeScript 7 broke the Next.js 15 build | Build failure | Pin TypeScript 5 |
+| All | Database image relied on an apt mirror, then on a newer glibc | Building and loading the extension | Copy pgvector from its Bookworm image |
+| All | PostGIS image has no Apple silicon build | Inspecting the image manifest | Set the platform in compose |
+| 1 | The drawing tool's fill hid the coverage gaps | Screenshot | Make the fill almost clear |
+| 1 | Area shown did not equal covered plus gaps | Comparing the panel's figures | Show the PostGIS area once it arrives |
+| 3 | "Outline crosses itself" shown while still drawing | Browser test | Warn only once the area is finished |
+
+## Checked independently
+
+- Task 1: coverage share compared with 40,000 random points.
+- Task 2: golden numbers calculated separately with exact fractions, outside the engine.
+- Task 3: Claude request and error handling tested against a fake local server. This checks the code, not answer quality.
 
 ## Reviewed by the candidate
 

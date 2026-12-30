@@ -1,34 +1,90 @@
-# Air-Quality Sensor Assistant (Orientation Task 3)
+# Plotwise orientation tasks
 
-Ask questions about a sensor network in plain language and get answers that cite the team's documents, next to a map of the sensors. Next.js (App Router), React, Tailwind, PostgreSQL + PostGIS + pgvector, MapLibre, Turf.js and Claude.
+One app covering all three tasks, sharing a database, map code and Docker setup.
 
-Also here: [evaluation write-up](docs/WRITEUP.md), [deployment plan](docs/DEPLOYMENT.md), [AI-usage log](docs/AI_USAGE_LOG.md).
+| Task | Page | Write-up |
+| --- | --- | --- |
+| 1. Bike-Share Coverage Explorer | `/coverage` | [task-1-writeup.md](docs/task-1-writeup.md) |
+| 2. Delivery-Zone Capacity and Cost Planner | `/planner` | [task-2-writeup.md](docs/task-2-writeup.md) |
+| 3. Air-Quality Sensor Assistant | `/assistant` | [task-3-writeup.md](docs/task-3-writeup.md), [deployment plan](docs/DEPLOYMENT.md) |
+
+Also: [AI-usage log](docs/AI_USAGE_LOG.md). Stack: TypeScript, Next.js (App Router), React, Tailwind, PostgreSQL with PostGIS and pgvector, MapLibre GL JS, Turf.js, Zod.
 
 ## Run it
 
 ```sh
-cp .env.example .env     # optional: add ANTHROPIC_API_KEY to use Claude
+cp .env.example .env     # optional: add ANTHROPIC_API_KEY to use Claude in Task 3
 docker compose up --build
 ```
 
-Open http://localhost:3000. On start the app migrates, seeds 30 sensors and ingests the 9 documents; restarts skip unchanged documents. The first start downloads the embedding model from Hugging Face. If ports are taken, set `APP_PORT` or `DB_PORT`.
+Open http://localhost:3000. On start the app runs the migrations, loads the sample data and ingests the documents. The first start downloads the embedding model from Hugging Face. If ports are taken, set `APP_PORT` or `DB_PORT`.
 
-Without an API key, answers come from a simple extractive stub. Retrieval, prompt construction, validation and grounding are the same code either way. The UI shows which model answered.
-
-## Run the evaluation and tests
-
-```sh
-docker compose exec app npm run eval                 # inside the stack
-docker compose cp app:/app/eval/. ./eval/            # copy the results out
-
-npm ci && npm test                                   # unit tests: no database or network
-```
-
-The evaluation writes `eval/results-<model>.md` and `.json`. With a key set it makes 17 short Claude calls.
+Tests need no database or network: `npm ci && npm test`.
 
 For local development: `docker compose up -d db`, then `npm ci`, `npm run setup`, `npm run dev`.
 
-## How an answer is produced
+## Structure
+
+| Path | Contents |
+| --- | --- |
+| `db/migrations` | versioned SQL, applied in order by `scripts/migrate.ts` |
+| `scripts/seed`, `data` | sample data |
+| `src/lib/*/repo.ts` | all database access: raw, parameterised SQL, no ORM |
+| `src/lib/*/schema.ts` | Zod schemas for every request and response |
+| `src/app/api` | route handlers |
+| `src/components` | UI; `components/map` is shared by the three pages |
+
+Coordinates are stored as `geometry` in SRID 4326. Anything measured in metres is cast to `geography`; containment stays in `geometry`. Each has a matching GiST index.
+
+## Task 1: coverage explorer
+
+`stations` holds 742 London cycle hire stations (id, name, area, docks, point).
+
+| Endpoint | Query |
+| --- | --- |
+| `GET /api/stations` | all stations as GeoJSON |
+| `GET /api/stations/nearby?lng&lat&radius_m` | `ST_DWithin`, nearest first |
+| `GET /api/stations/buffers?radius_m` | `ST_Union` of `ST_Buffer` around every station |
+| `POST /api/coverage` | `ST_Intersects` for stations inside the area; `ST_Intersection` and `ST_Difference` with the buffers for the covered part and the gaps |
+
+Turf.js shows the area, covered share and nearest station instantly. PostGIS replaces the estimate when drawing ends.
+
+Query plan for stations within 500 m of Trafalgar Square, using the index on `geom::geography`:
+
+```
+Bitmap Heap Scan on stations  (cost=4.37..188.92 rows=1 width=19) (actual time=0.028..0.049 rows=11 loops=1)
+  Filter: st_dwithin((geom)::geography, '<point>'::geography, '500'::double precision, true)
+  Rows Removed by Filter: 4
+  Heap Blocks: exact=5
+  ->  Bitmap Index Scan on stations_geog_gix  (cost=0.00..4.37 rows=14 width=0) (actual time=0.021..0.021 rows=15 loops=1)
+        Index Cond: ((geom)::geography && _st_expand('<point>'::geography, '500'::double precision))
+Planning Time: 0.081 ms
+Execution Time: 0.062 ms
+```
+
+## Task 2: delivery planner
+
+`delivery_zones` (polygons, km per drop), `delivery_orders` (points), `depots`, `planning_assumptions` and `plan_runs` (saved inputs and results). Orders are assigned to zones with `ST_Intersects`; an order on a shared edge goes to the first zone by code, so it is counted once. `ST_DWithin` finds orders near the depot.
+
+For each zone:
+
+| Result | Formula |
+| --- | --- |
+| Minutes per drop | km per drop × 60 ÷ speed + handling |
+| Workload | orders × minutes per drop |
+| Capacity per rider | shift hours × 60 × productive time ÷ 100 |
+| Riders | workload ÷ capacity, rounded up |
+| Wage cost | riders × shift hours × hourly wage |
+| Distance cost | orders × km per drop × cost per km |
+| Cost per delivery | (wage cost + distance cost) ÷ orders; none when there are no orders |
+
+Money is rounded half up to the penny, once, in the result. Totals add unrounded values. The engine is `src/lib/planner/engine.ts`; its tests are in `tests/engine.test.ts` (`npx vitest run tests/engine.test.ts`).
+
+`POST /api/planner/runs` saves a plan. `GET /api/planner/runs/:id` recalculates it from its stored inputs and reports whether the result is identical.
+
+## Task 3: air-quality assistant
+
+How an answer is produced:
 
 1. **Ingest** (`scripts/ingest.ts`): each `##` section of a document becomes one chunk, stored with its document and section. Long sections split on paragraph boundaries.
 2. **Retrieve** (`src/lib/rag/retrieve.ts`): full-text search and pgvector similarity run in one SQL statement and are merged with reciprocal rank fusion. The top 6 passages are kept.
@@ -38,27 +94,19 @@ For local development: `docker compose up -d db`, then `npm ci`, `npm run setup`
 
 **Why hybrid retrieval:** the documents are full of exact tokens (AQ-350, WARMUP, 55 µg/m³) that keyword search finds reliably, while people phrase questions loosely, which embeddings handle better. Embeddings run in-process (all-MiniLM-L6-v2), so retrieval needs no API key.
 
-## Data model and spatial queries
+`sensors` and `readings` hold the network, `documents` and `chunks` the text with its `tsvector` and `vector(384)`. `GET /api/sensors/nearby` uses `ST_DWithin` and `POST /api/sensors/within` uses `ST_Intersects`.
 
-`sensors` (point, SRID 4326) → `readings` (hourly PM2.5, PM10, NO2); `documents` → `chunks` (text, `tsvector`, `vector(384)`). Migrations are in `db/migrations`, and all access is raw parameterised SQL.
+Without an API key, answers come from a simple extractive stub; retrieval, prompting, validation and grounding are the same code. The UI shows which model answered.
 
-| Endpoint | Query |
-| --- | --- |
-| `GET /api/sensors` | all sensors as GeoJSON with their latest 24-hour PM2.5 mean |
-| `GET /api/sensors/nearby?lng&lat&radius_m` | `ST_DWithin` on `geography`, so the radius is in metres, not degrees |
-| `POST /api/sensors/within` | `ST_Intersects` on `geometry`; containment needs no distance |
-| `POST /api/ask` | the pipeline above |
+Run the evaluation (17 short Claude calls when a key is set):
 
-terra-draw handles drawing and editing the area. Turf.js gives the live area and sensor count, and PostGIS gives the final list. Requests and responses are validated with Zod.
-
-The radius search uses the expression index on `geom::geography`:
-
-```
-Index Scan using sensors_geog_gix on sensors s (actual time=13.566..13.647 rows=7 loops=1)
-  Index Cond: ((geom)::geography && _st_expand('…'::geography, '3000'::double precision))
-  Filter: st_dwithin((geom)::geography, '…'::geography, '3000'::double precision, true)
-Planning Time: 4.128 ms
-Execution Time: 13.687 ms
+```sh
+docker compose exec app npm run eval
+docker compose cp app:/app/eval/. ./eval/     # copy the results out
 ```
 
-Sensor sites, readings and documents are invented sample data. Place names are real, but the readings are not measurements. Map tiles: OpenFreeMap, © OpenStreetMap contributors.
+## Data
+
+- **Stations:** Transport for London cycle hire points, from the CC0-licensed [spData](https://github.com/Nowosad/spData) package. A past snapshot, not live data. Powered by TfL Open Data.
+- **Everything else** (zones, orders, costs, sensors, readings, documents) is invented. Place names are real; the numbers are not.
+- **Map tiles:** OpenFreeMap, © OpenStreetMap contributors.
