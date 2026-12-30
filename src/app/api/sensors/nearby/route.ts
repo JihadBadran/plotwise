@@ -1,18 +1,10 @@
-import type { NextRequest } from "next/server";
-import { badRequest, serverError, validated } from "@/lib/http";
+import { getHandler, validated } from "@/lib/http";
 import { sensorsWithin } from "@/lib/sensors/repo";
 import { NearbyQuerySchema, SensorFeatureCollectionSchema } from "@/lib/sensors/schema";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
-  const parsed = NearbyQuerySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
-  if (!parsed.success) return badRequest(parsed.error);
-  const { lng, lat, radius_m } = parsed.data;
-  try {
-    return validated(SensorFeatureCollectionSchema, await sensorsWithin(lng, lat, radius_m));
-  } catch (err) {
-    return serverError("GET /api/sensors/nearby", err);
-  }
-}
+export const GET = getHandler("GET /api/sensors/nearby", NearbyQuerySchema, async (q) =>
+  validated(SensorFeatureCollectionSchema, await sensorsWithin(q.lng, q.lat, q.radius_m)),
+);

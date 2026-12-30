@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DrawnAreaSchema } from "../geojson";
 
 const SensorPropertiesSchema = z.object({
   id: z.number().int(),
@@ -36,26 +37,5 @@ export const NearbyQuerySchema = z.object({
   radius_m: z.coerce.number().min(50).max(50_000).default(2000),
 });
 
-const PositionSchema = z.tuple([
-  z.number().min(-180).max(180),
-  z.number().min(-90).max(90),
-]);
-
-const RingSchema = z
-  .array(PositionSchema)
-  .min(4, "a ring needs at least 4 positions")
-  .max(1000, "a ring can have at most 1000 positions")
-  .refine((ring) => {
-    const first = ring[0];
-    const last = ring[ring.length - 1];
-    return !!first && !!last && first[0] === last[0] && first[1] === last[1];
-  }, "the ring must be closed (first and last position equal)");
-
 /** POST /api/sensors/within request body. */
-export const WithinRequestSchema = z.object({
-  area: z.object({
-    type: z.literal("Polygon"),
-    coordinates: z.array(RingSchema).length(1, "exactly one ring is supported"),
-  }),
-});
-export type StudyArea = z.infer<typeof WithinRequestSchema>["area"];
+export const WithinRequestSchema = z.object({ area: DrawnAreaSchema });

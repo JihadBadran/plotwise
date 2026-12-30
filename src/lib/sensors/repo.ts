@@ -1,6 +1,7 @@
 /** Sensor data access. Raw parameterised SQL; GeoJSON is built by PostGIS. */
 import { query } from "../db";
-import type { SensorFeatureCollection, StudyArea } from "./schema";
+import type { DrawnArea } from "../geojson";
+import type { SensorFeatureCollection } from "./schema";
 
 // The seeded readings end at a fixed time, so "latest 24 h" is measured from
 // each sensor's own most recent reading rather than from now().
@@ -71,7 +72,7 @@ export async function sensorsWithin(
  * need metres, so this stays in geometry and uses the plain GiST index.
  * Returns null when PostGIS considers the polygon invalid (e.g. self-crossing).
  */
-export async function sensorsInArea(area: StudyArea): Promise<SensorFeatureCollection | null> {
+export async function sensorsInArea(area: DrawnArea): Promise<SensorFeatureCollection | null> {
   const rows = await query<{ valid: boolean; fc: SensorFeatureCollection }>(
     `
     WITH area AS (

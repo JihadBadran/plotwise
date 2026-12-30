@@ -1,18 +1,15 @@
 "use client";
 
-import type { FeatureCollection, Polygon } from "geojson";
-import * as maplibregl from "maplibre-gl";
-import type { GeoJSONSource, Map as MlMap, MapMouseEvent } from "maplibre-gl";
+import type { Polygon } from "geojson";
+import type { Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode } from "terra-draw";
-import { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
+import { createAreaDraw, type AreaDraw } from "@/components/map/areaDraw";
+import { addSources, createMap, EMPTY, setSource, showPopup } from "@/components/map/createMap";
+import { fetchJson } from "@/lib/fetchJson";
 import { areaKm2, countInside, isSelfCrossing, searchCircle } from "@/lib/geo";
 import type { SensorFeatureCollection, SensorProperties } from "@/lib/sensors/schema";
 
-const STYLE_URL =
-  process.env.NEXT_PUBLIC_MAP_STYLE ?? "https://tiles.openfreemap.org/styles/positron";
 const RADII_M = [1000, 2000, 5000];
-const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 type Tool = "radius" | "draw" | "edit";
 
@@ -26,16 +23,10 @@ interface Draft {
   selfCrossing: boolean;
 }
 
-async function readJson<T>(res: Response): Promise<T> {
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.error?.message ?? res.statusText);
-  return body as T;
-}
-
 export function SensorMap() {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
-  const drawRef = useRef<TerraDraw | null>(null);
+  const drawRef = useRef<AreaDraw | null>(null);
   const sensorsRef = useRef<SensorFeatureCollection>({ type: "FeatureCollection", features: [] });
   const centreRef = useRef<[number, number] | null>(null);
   const radiusRef = useRef(2000);
@@ -50,20 +41,17 @@ export function SensorMap() {
   const [results, setResults] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const setSource = (id: string, data: Parameters<GeoJSONSource["setData"]>[0]) =>
-    (mapRef.current?.getSource(id) as GeoJSONSource | undefined)?.setData(data);
-
-  async function search(title: string, run: () => Promise<Response>) {
+  async function search(title: string, run: () => Promise<SensorFeatureCollection>) {
     const id = ++requestRef.current;
     try {
-      const fc = await readJson<SensorFeatureCollection>(await run());
+      const fc = await run();
       if (id !== requestRef.current) return;
-      setSource("nearby", fc);
+      setSource(mapRef.current, "nearby", fc);
       setResults({ title, sensors: fc.features.map((f) => f.properties) });
       setError(null);
     } catch (err) {
       if (id !== requestRef.current) return;
-      setSource("nearby", EMPTY);
+      setSource(mapRef.current, "nearby", EMPTY);
       setResults(null);
       setError(`Search failed: ${(err as Error).message}`);
     }
@@ -71,33 +59,20 @@ export function SensorMap() {
 
   function searchAround(lng: number, lat: number, radiusM: number) {
     centreRef.current = [lng, lat];
-    setSource("search-area", searchCircle(lng, lat, radiusM));
+    setSource(mapRef.current, "search-area", searchCircle(lng, lat, radiusM));
     return search(`within ${radiusM / 1000} km`, () =>
-      fetch(`/api/sensors/nearby?lng=${lng}&lat=${lat}&radius_m=${radiusM}`),
+      fetchJson(`/api/sensors/nearby?lng=${lng}&lat=${lat}&radius_m=${radiusM}`),
     );
   }
 
   function searchArea(area: Polygon) {
     return search("in the drawn area", () =>
-      fetch("/api/sensors/within", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ area }),
-      }),
+      fetchJson("/api/sensors/within", { area }),
     );
   }
 
-  /** The drawn polygon, ignoring terra-draw's own vertex and midpoint handles. */
-  function drawnPolygon(): Polygon | null {
-    const found = drawRef.current
-      ?.getSnapshot()
-      .find((f) => f.geometry.type === "Polygon" && f.properties.mode === "polygon");
-    return (found?.geometry as Polygon | undefined) ?? null;
-  }
-
-  function updateDraft() {
-    const area = drawnPolygon();
-    if (!area || (area.coordinates[0]?.length ?? 0) < 4) return setDraft(null);
+  function updateDraft(area: Polygon | null) {
+    if (!area) return setDraft(null);
     setDraft({
       km2: areaKm2(area),
       inside: countInside(sensorsRef.current, area),
@@ -108,45 +83,33 @@ export function SensorMap() {
   function clearResults() {
     requestRef.current++;
     centreRef.current = null;
-    setSource("search-area", EMPTY);
-    setSource("nearby", EMPTY);
+    setSource(mapRef.current, "search-area", EMPTY);
+    setSource(mapRef.current, "nearby", EMPTY);
     setResults(null);
     setDraft(null);
     setError(null);
   }
 
-  function chooseTool(next: Tool) {
-    const draw = drawRef.current;
-    if (!draw) return;
-    if (next !== "edit") {
-      draw.clear();
-      clearResults();
-    }
-    draw.setMode(next === "draw" ? "polygon" : next === "edit" ? "select" : "static");
+  function selectTool(next: Tool) {
     toolRef.current = next;
     setTool(next);
   }
 
+  function chooseTool(next: "radius" | "draw") {
+    if (!drawRef.current) return;
+    if (next === "draw") drawRef.current.begin();
+    else drawRef.current.cancel();
+    clearResults();
+    selectTool(next);
+  }
+
   useEffect(() => {
     if (!container.current) return;
-    // MapLibre derives its worker URL from import.meta.url, which a bundler
-    // rewrites; without this the worker 404s and no GeoJSON is ever drawn.
-    maplibregl.setWorkerUrl(
-      new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
-    );
-    const map = new maplibregl.Map({
-      container: container.current,
-      style: STYLE_URL,
-      center: [-1.62, 53.76],
-      zoom: 9.6,
-    });
+    const map = createMap(container.current, { center: [-1.62, 53.76], zoom: 9.6 });
     mapRef.current = map;
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
     map.on("load", async () => {
-      map.addSource("search-area", { type: "geojson", data: EMPTY });
-      map.addSource("nearby", { type: "geojson", data: EMPTY });
-      map.addSource("sensors", { type: "geojson", data: EMPTY });
+      addSources(map, ["search-area", "nearby", "sensors"]);
       map.addLayer({
         id: "search-area-fill",
         type: "fill",
@@ -183,47 +146,24 @@ export function SensorMap() {
         },
       });
 
-      const draw = new TerraDraw({
-        adapter: new TerraDrawMapLibreGLAdapter({ map }),
-        modes: [
-          new TerraDrawPolygonMode(),
-          new TerraDrawSelectMode({
-            flags: {
-              polygon: {
-                feature: {
-                  draggable: true,
-                  coordinates: { midpoints: true, draggable: true, deletable: true },
-                },
-              },
-            },
-          }),
-        ],
-      });
-      draw.start();
-      draw.setMode("static");
-      drawRef.current = draw;
-      draw.on("change", updateDraft);
-      // Fires when a polygon is closed and again after each edit.
-      draw.on("finish", (id) => {
-        const area = drawnPolygon();
-        if (!area) return;
-        updateDraft();
-        if (toolRef.current === "draw") {
-          chooseTool("edit");
-          draw.selectFeature(id);
-        }
-        if (isSelfCrossing(area)) {
-          requestRef.current++;
-          setSource("nearby", EMPTY);
-          setResults(null);
-          return;
-        }
-        void searchArea(area);
+      drawRef.current = createAreaDraw(map, {
+        change: updateDraft,
+        finish(area) {
+          updateDraft(area);
+          selectTool("edit");
+          if (isSelfCrossing(area)) {
+            requestRef.current++;
+            setSource(map, "nearby", EMPTY);
+            setResults(null);
+            return;
+          }
+          void searchArea(area);
+        },
       });
 
       try {
-        sensorsRef.current = await readJson<SensorFeatureCollection>(await fetch("/api/sensors"));
-        setSource("sensors", sensorsRef.current);
+        sensorsRef.current = await fetchJson<SensorFeatureCollection>("/api/sensors");
+        setSource(map, "sensors", sensorsRef.current);
       } catch (err) {
         setError(`Could not load sensors: ${(err as Error).message}`);
       }
@@ -234,21 +174,16 @@ export function SensorMap() {
       const hit = map.queryRenderedFeatures(e.point, { layers: ["sensors"] })[0];
       if (hit && hit.geometry.type === "Point") {
         const p = hit.properties as Record<string, string | number | null>;
-        const node = document.createElement("div");
-        node.className = "text-sm";
-        const title = document.createElement("strong");
-        title.textContent = `${p.name} (${p.code})`;
-        const detail = document.createElement("div");
         const pm =
           p.pm25Mean24h == null || p.pm25Mean24h === "null"
             ? "no recent data"
             : `PM2.5 24 h mean ${p.pm25Mean24h} µg/m³`;
-        detail.textContent = `${p.model} · ${p.status} · ${pm}`;
-        node.append(title, detail);
-        new maplibregl.Popup({ offset: 10 })
-          .setLngLat(hit.geometry.coordinates as [number, number])
-          .setDOMContent(node)
-          .addTo(map);
+        showPopup(
+          map,
+          hit.geometry.coordinates as [number, number],
+          `${p.name} (${p.code})`,
+          `${p.model} · ${p.status} · ${pm}`,
+        );
         return;
       }
       void searchAround(e.lngLat.lng, e.lngLat.lat, radiusRef.current);
@@ -257,7 +192,7 @@ export function SensorMap() {
     map.on("mouseleave", "sensors", () => (map.getCanvas().style.cursor = ""));
 
     return () => {
-      drawRef.current?.stop();
+      drawRef.current?.destroy();
       drawRef.current = null;
       map.remove();
       mapRef.current = null;

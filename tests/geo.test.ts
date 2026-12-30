@@ -1,6 +1,6 @@
 import type { FeatureCollection, Point, Polygon } from "geojson";
 import { describe, expect, it } from "vitest";
-import { areaKm2, countInside, isSelfCrossing, searchCircle } from "@/lib/geo";
+import { areaKm2, countInside, coveredShare, isSelfCrossing, nearest, searchCircle } from "@/lib/geo";
 import { WithinRequestSchema } from "@/lib/sensors/schema";
 
 const poly = (...ring: [number, number][]): Polygon => ({ type: "Polygon", coordinates: [ring] });
@@ -30,6 +30,25 @@ describe("study-area geometry", () => {
   });
   it("draws the search circle at the right size", () => {
     expect(areaKm2(searchCircle(-1.55, 53.8, 2000).geometry)).toBeCloseTo(Math.PI * 4, 0);
+  });
+});
+
+describe("coverage feedback", () => {
+  const strip = (x0: number, x1: number) => ({
+    type: "MultiPolygon" as const,
+    coordinates: [[[[x0, -1], [x1, -1], [x1, 1], [x0, 1], [x0, -1]]]],
+  });
+  it("measures the covered share", () => {
+    expect(coveredShare(SQUARE, strip(0, 0.025))).toBeCloseTo(0.25, 3);
+    expect(coveredShare(SQUARE, strip(-1, 1))).toBeCloseTo(1, 6);
+    expect(coveredShare(SQUARE, strip(5, 6))).toBe(0);
+  });
+  it("finds the nearest point and its distance in metres", () => {
+    const hit = nearest(0, 0, points([1, 1], [0.01, 0], [0, 0.02]))!;
+    expect(hit.feature.geometry.coordinates).toEqual([0.01, 0]);
+    expect(hit.metres).toBeGreaterThan(1105);
+    expect(hit.metres).toBeLessThan(1120);
+    expect(nearest(0, 0, points())).toBeNull();
   });
 });
 
