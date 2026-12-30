@@ -1,6 +1,6 @@
 import { Decimal } from "decimal.js";
 import { z } from "zod";
-import { featureCollection, PointSchema, PolygonSchema } from "../geojson";
+import { featureCollection, LineStringSchema, PointSchema, PolygonSchema } from "../geojson";
 
 /**
  * A decimal string within a range. Strings, because JSON numbers become binary
@@ -108,6 +108,19 @@ export const DepotOrdersSchema = z.object({
   count: z.number().int(),
   total: z.number().int(),
 });
+
+export const RoutesQuerySchema = z.object({ max_orders: z.coerce.number().int().min(1).max(100) });
+export const RoutesSchema = z.object({
+  maxOrders: z.number().int(),
+  orders: z.number().int(),
+  km: z.number(),
+  separateKm: z.number(), // one trip per order, for comparison
+  trips: featureCollection(
+    LineStringSchema,
+    z.object({ trip: z.number().int(), orders: z.number().int(), km: z.number() }),
+  ),
+});
+export type Routes = z.infer<typeof RoutesSchema>;
 
 export const SavedRunSchema = z.object({ id: z.number().int() });
 export const RunIdSchema = z.coerce.number().int().positive().max(2_147_483_647);

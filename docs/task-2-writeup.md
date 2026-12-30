@@ -21,6 +21,39 @@ With the sample data the base is 25 riders and £3.77 per delivery:
 
 So the wage and spare capacity matter far more than fuel. The table changes one input at a time and does not show combined effects.
 
-## Limits
+## Delivery routes
+
+The map also shows how the 735 sample orders could be grouped into trips from the depot. The method is Clarke-Wright savings, in `src/lib/planner/routes.ts`:
+
+1. Give every order its own trip: depot, order, depot.
+2. For each pair of orders, work out what joining their trips saves: `d(depot, A) + d(depot, B) − d(A, B)`.
+3. Take the largest saving first. Join two trips when both orders are at an end of their trip and the joined trip fits the limit on orders.
+
+| Most orders per trip | Trips | Straight-line distance |
+| --- | --- | --- |
+| 1 (starting point) | 735 | 4,830 km |
+| 10 | 74 | 617 km |
+| 20 (default) | 38 | 393 km |
+| 40 | 19 | 275 km |
+
+**Choices**
+
+- **Clarke-Wright, not OR-Tools.** It is short, needs no new dependency and can be explained step by step. OR-Tools could find shorter routes and handle time windows, at the price of a heavier dependency.
+- **No route polishing (2-opt) and no packing of trips into shifts.** Left out to keep the first version simple. The routes are good, not proven shortest.
+- **One trip at a time on the map.** All 38 together, meeting at the depot, were unreadable.
+- **Worked out once.** Routes are calculated once per trip size and kept until the app restarts.
+- **Map follows the trip.** Pressing previous or next moves the map to that trip.
+- **Repeatable.** Ties are broken by order index. Unlike the cost engine, distances use floating point, so savings under a millimetre are ignored as noise.
+
+**Assumptions and limits**
+
+- 20 orders per trip is a placeholder, not a figure from the business.
+- Every trip returns to the depot to reload, including the last one of the day. A trip is one load, not one rider.
+- Distances are straight lines, so road distances will be longer.
+- Shift length is not checked.
+- Routes use the sample order locations. Editing order counts in the table does not change them.
+- Routes do not feed the rider or cost figures.
+
+## Limits of the cost plan
 
 Each zone is staffed separately. Sharing riders between neighbours could need closer to 23 than 25. Orders are treated as spread evenly over the shift, with no peaks. A ±10% run can give a fractional order count, which is read as a daily average.

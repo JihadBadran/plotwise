@@ -4,7 +4,9 @@
  */
 import {
   area,
+  bbox,
   booleanPointInPolygon,
+  centroid,
   circle,
   distance,
   feature,
@@ -15,10 +17,20 @@ import {
   point,
   polygon as turfPolygon,
 } from "@turf/turf";
-import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from "geojson";
+import type { Feature, FeatureCollection, LineString, MultiPolygon, Point, Polygon } from "geojson";
 
 export function areaKm2(polygon: Polygon): number {
   return area(polygon) / 1_000_000;
+}
+
+/** [west, south, east, north], for fitting the map to a line. */
+export function lineBounds(line: LineString): [number, number, number, number] {
+  return bbox(line) as [number, number, number, number];
+}
+
+/** Centre of an area as [lon, lat], for a label or a short description. */
+export function centre(polygon: Polygon): [number, number] {
+  return centroid(polygon).geometry.coordinates as [number, number];
 }
 
 export function countInside(sensors: FeatureCollection<Point>, polygon: Polygon): number {
