@@ -1,15 +1,5 @@
-import { AssistantPanel } from "@/components/AssistantPanel";
-import { SensorMap } from "@/components/SensorMap";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return (
-    <main className="flex h-dvh flex-col md:flex-row">
-      <section className="relative h-[45dvh] md:h-auto md:flex-1" aria-label="Sensor map">
-        <SensorMap />
-      </section>
-      <aside className="flex min-h-0 flex-1 flex-col border-slate-200 bg-white md:w-[440px] md:flex-none md:border-l">
-        <AssistantPanel />
-      </aside>
-    </main>
-  );
+export default function Home() {
+  redirect("/coverage");
 }
