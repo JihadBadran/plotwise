@@ -1,0 +1,45 @@
+import type { FeatureCollection, Point, Polygon } from "geojson";
+import { describe, expect, it } from "vitest";
+import { areaKm2, countInside, isSelfCrossing, searchCircle } from "@/lib/geo";
+import { WithinRequestSchema } from "@/lib/sensors/schema";
+
+const poly = (...ring: [number, number][]): Polygon => ({ type: "Polygon", coordinates: [ring] });
+const SQUARE = poly([0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1], [0, 0]);
+const BOWTIE = poly([0, 0], [0.1, 0.1], [0.1, 0], [0, 0.1], [0, 0]);
+const points = (...cs: [number, number][]): FeatureCollection<Point> => ({
+  type: "FeatureCollection",
+  features: cs.map((coordinates) => ({
+    type: "Feature",
+    properties: {},
+    geometry: { type: "Point", coordinates },
+  })),
+});
+
+describe("study-area geometry", () => {
+  it("measures area in km², not degrees", () => {
+    // 0.1° at the equator is about 11.1 km a side.
+    expect(areaKm2(SQUARE)).toBeGreaterThan(122);
+    expect(areaKm2(SQUARE)).toBeLessThan(125);
+  });
+  it("counts only points inside", () => {
+    expect(countInside(points([0.05, 0.05], [0.2, 0.05], [0.01, 0.09]), SQUARE)).toBe(2);
+  });
+  it("detects an outline that crosses itself", () => {
+    expect(isSelfCrossing(SQUARE)).toBe(false);
+    expect(isSelfCrossing(BOWTIE)).toBe(true);
+  });
+  it("draws the search circle at the right size", () => {
+    expect(areaKm2(searchCircle(-1.55, 53.8, 2000).geometry)).toBeCloseTo(Math.PI * 4, 0);
+  });
+});
+
+describe("WithinRequestSchema", () => {
+  const ok = (area: unknown) => WithinRequestSchema.safeParse({ area }).success;
+  it("accepts a closed ring", () => expect(ok(SQUARE)).toBe(true));
+  it("rejects open, short, out-of-range and non-polygon input", () => {
+    expect(ok(poly([0, 0], [1, 0], [1, 1], [0, 1]))).toBe(false);
+    expect(ok(poly([0, 0], [1, 0], [0, 0]))).toBe(false);
+    expect(ok(poly([0, 0], [181, 0], [1, 1], [0, 0]))).toBe(false);
+    expect(ok({ type: "Point", coordinates: [0, 0] })).toBe(false);
+  });
+});
