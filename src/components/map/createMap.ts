@@ -1,8 +1,7 @@
 import type { FeatureCollection, GeoJSON } from "geojson";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
-
-const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE ?? "https://tiles.openfreemap.org/styles/positron";
+import { DARK_STYLE } from "./darkStyle";
 
 export const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -12,7 +11,7 @@ export function createMap(container: HTMLElement, view: { center: [number, numbe
   maplibregl.setWorkerUrl(
     new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
   );
-  const map = new maplibregl.Map({ container, style: STYLE_URL, ...view });
+  const map = new maplibregl.Map({ container, style: DARK_STYLE, ...view });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   return map;
 }

@@ -1,7 +1,10 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SPRING_LAYOUT } from "@/lib/ease";
+import { cn } from "@/lib/utils";
 
 const PAGES = [
   { href: "/coverage", label: "Bike-share coverage" },
@@ -9,24 +12,36 @@ const PAGES = [
   { href: "/assistant", label: "Air-quality assistant" },
 ];
 
+/** Styled like beUI's pill tabs, but real links because each tool is a page. */
 export function SiteNav() {
   const path = usePathname();
+  const reduce = useReducedMotion();
   return (
-    <nav aria-label="Tools" className="flex shrink-0 gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 text-sm">
-      {PAGES.map((p) => (
-        <Link
-          key={p.href}
-          href={p.href}
-          aria-current={path === p.href ? "page" : undefined}
-          className={`whitespace-nowrap border-b-2 px-3 py-2 ${
-            path === p.href
-              ? "border-blue-600 font-medium text-blue-700"
-              : "border-transparent text-slate-600 hover:text-slate-900"
-          }`}
-        >
-          {p.label}
-        </Link>
-      ))}
+    <nav aria-label="Tools" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border-strong bg-background px-3 py-2 text-sm">
+      {PAGES.map((p) => {
+        const active = path === p.href;
+        return (
+          <Link
+            key={p.href}
+            href={p.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "relative isolate whitespace-nowrap rounded-full px-3.5 py-1.5 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-foreground/60",
+              active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId="site-nav"
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 rounded-full bg-primary"
+                transition={reduce ? { duration: 0 } : SPRING_LAYOUT}
+              />
+            )}
+            {p.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

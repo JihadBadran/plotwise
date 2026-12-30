@@ -2,6 +2,7 @@ import type { Polygon } from "geojson";
 import type { Map as MlMap } from "maplibre-gl";
 import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode } from "terra-draw";
 import { TerraDrawMapLibreGLAdapter } from "terra-draw-maplibre-gl-adapter";
+import { MAP_COLOURS } from "./darkStyle";
 
 export interface AreaDraw {
   /** Discard any area and wait for a new one to be drawn. */
@@ -21,9 +22,15 @@ export function createAreaDraw(
     adapter: new TerraDrawMapLibreGLAdapter({ map }),
     modes: [
       // Almost clear, so results drawn under the area stay readable.
-      new TerraDrawPolygonMode({ styles: { fillOpacity: 0.05 } }),
+      new TerraDrawPolygonMode({ styles: { fillColor: "#ffffff", fillOpacity: 0.05, outlineColor: "#ffffff", outlineWidth: 2 } }),
       new TerraDrawSelectMode({
-        styles: { selectedPolygonFillOpacity: 0.05 },
+        styles: {
+          selectedPolygonColor: "#ffffff",
+          selectedPolygonFillOpacity: 0.05,
+          selectedPolygonOutlineColor: "#ffffff",
+          selectionPointColor: MAP_COLOURS.highlight,
+          midPointColor: MAP_COLOURS.highlight,
+        },
         flags: {
           polygon: {
             feature: {

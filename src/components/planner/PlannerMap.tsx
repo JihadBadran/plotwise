@@ -3,7 +3,11 @@
 import type { FeatureCollection } from "geojson";
 import type { FilterSpecification, Map as MlMap } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { Choice } from "@/components/Choice";
+import { Notice } from "@/components/Notice";
+import { MapPanel } from "@/components/map/MapPanel";
 import { addSources, createMap, EMPTY, setSource } from "@/components/map/createMap";
+import { MAP_COLOURS } from "@/components/map/darkStyle";
 import { fetchJson } from "@/lib/fetchJson";
 import { searchCircle } from "@/lib/geo";
 import type { PlannerSetup, PlanResult } from "@/lib/planner/schema";
@@ -38,15 +42,15 @@ export function PlannerMap(props: {
         type: "fill",
         source: "zones",
         paint: {
-          "fill-color": ["interpolate", ["linear"], ["get", "riders"], 0, "#eff6ff", 3, "#60a5fa", 6, "#1e40af"],
-          "fill-opacity": 0.45,
+          "fill-color": ["interpolate", ["linear"], ["get", "riders"], 0, "#1a0f05", 3, "#9a4f0c", 6, "#f58a1f"],
+          "fill-opacity": 0.5,
         },
       });
-      map.addLayer({ id: "zone-lines", type: "line", source: "zones", paint: { "line-color": "#1e3a8a", "line-width": 1 } });
-      map.addLayer({ id: "zone-selected", type: "line", source: "zones", filter: isZone(null), paint: { "line-color": "#1e3a8a", "line-width": 4 } });
-      map.addLayer({ id: "orders", type: "circle", source: "orders", paint: { "circle-radius": 2.5, "circle-color": "#334155", "circle-opacity": 0.6 } });
-      map.addLayer({ id: "depot-area", type: "line", source: "depot-area", paint: { "line-color": "#b45309", "line-width": 2, "line-dasharray": [2, 2] } });
-      map.addLayer({ id: "depot", type: "circle", source: "depot", paint: { "circle-radius": 8, "circle-color": "#b45309", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
+      map.addLayer({ id: "zone-lines", type: "line", source: "zones", paint: { "line-color": "#d4d4d4", "line-width": 1 } });
+      map.addLayer({ id: "zone-selected", type: "line", source: "zones", filter: isZone(null), paint: { "line-color": "#ffffff", "line-width": 4 } });
+      map.addLayer({ id: "orders", type: "circle", source: "orders", paint: { "circle-radius": 2, "circle-color": "#ffffff", "circle-opacity": 0.75 } });
+      map.addLayer({ id: "depot-area", type: "line", source: "depot-area", paint: { "line-color": MAP_COLOURS.highlight, "line-width": 2, "line-dasharray": [2, 2] } });
+      map.addLayer({ id: "depot", type: "circle", source: "depot", paint: { "circle-radius": 8, "circle-color": MAP_COLOURS.highlight, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
       setReady(true);
     });
     map.on("click", "zones", (e) => onSelectRef.current((e.features?.[0]?.properties.code as string) ?? null));
@@ -99,19 +103,20 @@ export function PlannerMap(props: {
   return (
     <>
       <div ref={container} className="h-full w-full" />
-      <div className="absolute left-3 top-3 w-56 rounded-lg bg-white/95 p-3 text-sm shadow">
-        <div className="font-medium">Orders near the depot</div>
-        <div className="mt-2 flex gap-1" role="group" aria-label="Distance from the depot">
-          {RADII_M.map((r) => (
-            <button key={r} type="button" aria-pressed={radius === r} onClick={() => setRadius(r)} className={`rounded px-2 py-1 ${radius === r ? "bg-blue-600 text-white" : "bg-slate-100 hover:bg-slate-200"}`}>
-              {r === 0 ? "Off" : `${r / 1000} km`}
-            </button>
-          ))}
+      <MapPanel label="Orders near the depot">
+        <h2 className="font-semibold">Orders near the depot</h2>
+        <div className="mt-2">
+          <Choice
+            label="Distance from the depot"
+            value={String(radius)}
+            options={RADII_M.map((r) => ({ value: String(r), label: r === 0 ? "Off" : `${r / 1000} km` }))}
+            onChange={(r) => setRadius(Number(r))}
+          />
         </div>
         {near && <p className="mt-2">{near.count} of {near.total} sample orders within {radius / 1000} km</p>}
-        {error && <p className="mt-2 text-red-700">{error}</p>}
-        <p className="mt-2 text-xs text-slate-600">Darker zones need more riders. Orange dot: {setup?.depot.name ?? "depot"}.</p>
-      </div>
+        {error && <div className="mt-2"><Notice variant="destructive">{error}</Notice></div>}
+        <p className="mt-2 text-xs text-muted-foreground">Brighter zones need more riders. Blue dot: {setup?.depot.name ?? "depot"}.</p>
+      </MapPanel>
     </>
   );
 }

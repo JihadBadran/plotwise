@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Notice } from "@/components/Notice";
+import { AnimatedNumber } from "@/components/motion/animated-number";
+import { Button } from "@/components/motion/button/base";
+import { Input } from "@/components/motion/input";
 import { fetchJson } from "@/lib/fetchJson";
 import type { Assumptions, PlanInputs, PlannerSetup, PlanResult } from "@/lib/planner/schema";
 import { PlannerMap } from "./PlannerMap";
@@ -14,8 +18,11 @@ const FIELDS: { key: keyof Assumptions; label: string; unit: string }[] = [
   { key: "wagePerHour", label: "Hourly wage", unit: "£" },
   { key: "costPerKm", label: "Fuel cost per km", unit: "£" },
 ];
+const decimals = (v: string) => v.split(".")[1]?.length ?? 0;
+const money = (n: number) => pounds(n.toFixed(2));
 type ZoneEdits = Record<string, { orders: string; kmPerDrop: string }>;
-const inputClass = "w-20 rounded border border-slate-300 px-2 py-1 text-right tabular-nums focus:border-blue-600 focus:outline-none";
+const FIELD = { field: "h-9 rounded-lg border-foreground/20", input: "px-2.5 text-right text-sm tabular-nums", label: "px-0 text-xs text-muted-foreground" };
+const ROW_FIELD = { ...FIELD, field: "h-7 rounded-md border-foreground/20" };
 const pounds = (v: string | null) => (v === null ? "–" : `£${v.replace(/\B(?=(\d{3})+(?=\.))/g, ",")}`);
 
 export function DeliveryPlanner() {
@@ -25,7 +32,7 @@ export function DeliveryPlanner() {
   const [plan, setPlan] = useState<PlanResult | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ text: string; matches: boolean } | null>(null);
   const planRequest = useRef(0);
 
   useEffect(() => {
@@ -85,11 +92,12 @@ export function DeliveryPlanner() {
       const run = await fetchJson<{ id: number }>("/api/planner/runs", inputs);
       const check = await fetchJson<{ reproduced: boolean }>(`/api/planner/runs/${run.id}`);
       if (id !== planRequest.current) return;
-      setSaved(
-        check.reproduced
+      setSaved({
+        matches: check.reproduced,
+        text: check.reproduced
           ? `Saved as plan ${run.id}. Recalculating from the stored inputs gives the same result.`
           : `Saved as plan ${run.id}, but recalculating it gave a different result.`,
-      );
+      });
     } catch (err) {
       setError(`Could not save: ${(err as Error).message}`);
     }
@@ -105,26 +113,28 @@ export function DeliveryPlanner() {
         <PlannerMap setup={setup} plan={plan} selected={selected} onSelect={setSelected} />
       </section>
 
-      <aside className="min-h-0 flex-1 space-y-5 overflow-auto border-slate-200 bg-white p-4 text-sm md:w-[580px] md:flex-none md:border-l">
+      <aside className="min-h-0 flex-1 space-y-5 overflow-auto border-border-strong bg-background p-4 text-sm md:w-[580px] md:flex-none md:border-l">
         <header>
           <h1 className="text-base font-semibold">Delivery planner, Leeds</h1>
-          <p className="text-slate-600">Riders and cost for one day. Change any input to recalculate.</p>
+          <p className="text-muted-foreground">Riders and cost for one day. Change any input to recalculate.</p>
         </header>
 
-        {error && <p role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-red-800">{error}. Showing the last valid plan.</p>}
+        {error && <Notice variant="destructive">{error}. Showing the last valid plan.</Notice>}
 
         {plan && (
           <section aria-label="Totals" className={error ? "opacity-50" : ""}>
-            <dl className="grid grid-cols-4 gap-2">
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
-                ["Orders", plan.totals.orders],
-                ["Riders", String(plan.totals.riders)],
-                ["Daily cost", pounds(plan.totals.totalCost)],
-                ["Per delivery", pounds(plan.totals.costPerDelivery)],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded border border-slate-200 p-2">
-                  <dt className="text-xs text-slate-600">{label}</dt>
-                  <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+                { label: "Orders", text: plan.totals.orders, show: (n: number) => n.toFixed(decimals(plan.totals.orders)) },
+                { label: "Riders", text: String(plan.totals.riders), show: (n: number) => n.toFixed(0) },
+                { label: "Daily cost", text: plan.totals.totalCost, show: money },
+                { label: "Per delivery", text: plan.totals.costPerDelivery, show: money },
+              ].map(({ label, text, show }) => (
+                <div key={label} className="rounded-xl border border-border-strong bg-card p-3">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-lg font-semibold">
+                    {text === null ? "–" : <AnimatedNumber value={Number(text)} format={show} duration={0.5} />}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -135,19 +145,18 @@ export function DeliveryPlanner() {
           <section>
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">Assumptions</h2>
-              <button type="button" onClick={() => resetTo(setup)} className="text-blue-700 hover:underline">Reset all</button>
+              <Button variant="ghost" size="sm" onClick={() => resetTo(setup)}>Reset all</Button>
             </div>
-            <div className="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+            <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {FIELDS.map((f) => (
-                <label key={f.key} className="flex items-center justify-between gap-2">
-                  <span>{f.label} <span className="text-slate-500">({f.unit})</span></span>
-                  <input
-                    inputMode="decimal"
-                    className={inputClass}
-                    value={assumptions[f.key]}
-                    onChange={(e) => setAssumptions({ ...assumptions, [f.key]: e.target.value })}
-                  />
-                </label>
+                <Input
+                  key={f.key}
+                  label={`${f.label} (${f.unit})`}
+                  inputMode="decimal"
+                  classNames={FIELD}
+                  value={assumptions[f.key]}
+                  onChange={(value) => setAssumptions({ ...assumptions, [f.key]: value })}
+                />
               ))}
             </div>
           </section>
@@ -157,9 +166,9 @@ export function DeliveryPlanner() {
           <section className={error ? "opacity-50" : ""}>
             <h2 className="font-semibold">Zones</h2>
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full tabular-nums">
+              <table className="w-full tabular-nums [&_td]:pl-3 [&_th]:whitespace-nowrap">
                 <thead>
-                  <tr className="border-b border-slate-300 text-right text-xs text-slate-600">
+                  <tr className="border-b border-border-strong text-right text-xs text-muted-foreground">
                     <th className="py-1 text-left font-medium">Zone</th>
                     <th className="font-medium">Orders</th>
                     <th className="font-medium">km per drop</th>
@@ -172,14 +181,14 @@ export function DeliveryPlanner() {
                   {inputs.zones.map((z) => {
                     const r = plan.zones.find((p) => p.code === z.code);
                     return (
-                      <tr key={z.code} className={`border-b border-slate-100 text-right ${selected === z.code ? "bg-blue-50" : ""}`}>
+                      <tr key={z.code} className={`border-b border-border text-right ${selected === z.code ? "bg-foreground/10" : ""}`}>
                         <th scope="row" className="py-1 text-left font-normal">
-                          <button type="button" aria-expanded={selected === z.code} onClick={() => setSelected(selected === z.code ? null : z.code)} className="text-left text-blue-700 hover:underline">
+                          <button type="button" aria-expanded={selected === z.code} onClick={() => setSelected(selected === z.code ? null : z.code)} className="rounded px-1 text-left underline decoration-muted-foreground/50 underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-foreground/60">
                             {z.name}
                           </button>
                         </th>
-                        <td><input aria-label={`Orders in ${z.name}`} inputMode="decimal" className={`${inputClass} !w-16`} value={z.orders} onChange={(e) => editZone(z.code, "orders", e.target.value)} /></td>
-                        <td><input aria-label={`Kilometres per drop in ${z.name}`} inputMode="decimal" className={`${inputClass} !w-14`} value={z.kmPerDrop} onChange={(e) => editZone(z.code, "kmPerDrop", e.target.value)} /></td>
+                        <td><Input aria-label={`Orders in ${z.name}`} inputMode="decimal" className="ml-auto w-18" classNames={ROW_FIELD} value={z.orders} onChange={(value) => editZone(z.code, "orders", value)} /></td>
+                        <td><Input aria-label={`Kilometres per drop in ${z.name}`} inputMode="decimal" className="ml-auto w-16" classNames={ROW_FIELD} value={z.kmPerDrop} onChange={(value) => editZone(z.code, "kmPerDrop", value)} /></td>
                         <td>{r?.riders}</td>
                         <td>{r && pounds(r.totalCost)}</td>
                         <td>{r && pounds(r.costPerDelivery)}</td>
@@ -190,14 +199,14 @@ export function DeliveryPlanner() {
               </table>
             </div>
             {zone ? (
-              <div className="mt-3 rounded border border-slate-200 p-3">
+              <div className="mt-3 rounded-2xl border border-border-strong bg-card p-4">
                 <h3 className="font-medium">How {zone.name} is worked out</h3>
                 <ol className="mt-2 space-y-2">
                   {zone.steps.map((s) => (
                     <li key={s.label} className="flex justify-between gap-4">
                       <div>
-                        <div>{s.label} <span className="text-slate-500">= {s.formula}</span></div>
-                        <div className="tabular-nums text-slate-600">{s.working}</div>
+                        <div>{s.label} <span className="text-muted-foreground">= {s.formula}</span></div>
+                        <div className="tabular-nums text-muted-foreground">{s.working}</div>
                       </div>
                       <div className="shrink-0 tabular-nums">{s.value === null ? "–" : s.unit === "GBP" ? `£${s.value}` : `${s.value} ${s.unit}`}</div>
                     </li>
@@ -205,7 +214,7 @@ export function DeliveryPlanner() {
                 </ol>
               </div>
             ) : (
-              <p className="mt-2 text-slate-600">Select a zone to see how its result is worked out.</p>
+              <p className="mt-2 text-muted-foreground">Select a zone to see how its result is worked out.</p>
             )}
           </section>
         )}
@@ -214,8 +223,8 @@ export function DeliveryPlanner() {
 
         {plan && (
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => void save()} disabled={!!error} className="shrink-0 rounded bg-blue-600 px-3 py-2 font-medium text-white disabled:opacity-50">Save plan</button>
-            {saved && <p role="status">{saved}</p>}
+            <Button className="shrink-0" onClick={() => void save()} disabled={!!error}>Save plan</Button>
+            {saved && <Notice variant={saved.matches ? "success" : "warning"}>{saved.text}</Notice>}
           </div>
         )}
       </aside>

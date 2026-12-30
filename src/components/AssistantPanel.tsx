@@ -1,6 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { ThinkingShimmer } from "@/components/agents/loading-states/thinking-shimmer";
+import { Notice } from "@/components/Notice";
+import { Button } from "@/components/motion/button/base";
+import { Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger } from "@/components/motion/collapsible";
+import { Input } from "@/components/motion/input";
 import type { AskResponse } from "@/lib/rag/schema";
 
 const EXAMPLES = [
@@ -17,9 +22,9 @@ interface Exchange {
 }
 
 const STATUS_STYLE: Record<AskResponse["status"], string> = {
-  answered: "border-slate-200 bg-white",
-  not_found: "border-amber-300 bg-amber-50",
-  error: "border-red-300 bg-red-50",
+  answered: "border-border-strong bg-card",
+  not_found: "border-warning/40 bg-warning/5",
+  error: "border-destructive/40 bg-destructive/5",
 };
 
 export function AssistantPanel() {
@@ -58,63 +63,55 @@ export function AssistantPanel() {
 
   return (
     <>
-      <header className="border-b border-slate-200 px-4 py-3">
+      <header className="border-b border-border-strong px-4 py-3">
         <h1 className="text-base font-semibold">Air-Quality Sensor Assistant</h1>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-muted-foreground">
           Answers come only from the team&apos;s documents and cite their source.
         </p>
       </header>
 
       <form
-        className="flex gap-2 border-b border-slate-200 p-3"
+        className="flex gap-2 border-b border-border-strong p-3"
         onSubmit={(e) => {
           e.preventDefault();
           void ask(question);
         }}
       >
-        <label htmlFor="question" className="sr-only">
-          Question
-        </label>
-        <input
-          id="question"
+        <Input
+          aria-label="Question"
           value={question}
-          onChange={(e) => setQuestion(e.target.value)}
+          onChange={setQuestion}
           maxLength={500}
           placeholder="Ask about sensors, thresholds, procedures…"
-          className="min-w-0 flex-1 rounded border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
+          className="min-w-0 flex-1"
+          classNames={{ field: "h-10 border-foreground/20", input: "text-sm" }}
         />
-        <button
-          type="submit"
-          disabled={busy || question.trim().length < 3}
-          className="rounded bg-blue-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-        >
+        <Button type="submit" disabled={busy || question.trim().length < 3}>
           {busy ? "Asking…" : "Ask"}
-        </button>
+        </Button>
       </form>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-auto p-3">
         {exchanges.length === 0 && (
           <div className="space-y-2 text-sm">
-            <p className="text-slate-600">Try one of these:</p>
+            <p className="text-muted-foreground">Try one of these:</p>
             {EXAMPLES.map((ex) => (
-              <button
+              <Button
                 key={ex}
-                type="button"
+                variant="outline"
                 onClick={() => void ask(ex)}
-                className="block w-full rounded border border-slate-200 px-3 py-2 text-left hover:bg-slate-50"
+                className="h-auto w-full justify-start whitespace-normal rounded-xl border-border-strong px-4 py-2.5 text-left font-normal"
               >
                 {ex}
-              </button>
+              </Button>
             ))}
           </div>
         )}
         {exchanges.map((ex, i) => (
           <article key={exchanges.length - i} className="space-y-2 text-sm">
             <p className="font-medium">{ex.question}</p>
-            {!ex.response && !ex.error && <p className="text-slate-500">Searching the documents…</p>}
-            {ex.error && (
-              <p className="rounded border border-red-300 bg-red-50 p-3 text-red-800">{ex.error}</p>
-            )}
+            {!ex.response && !ex.error && <p role="status"><ThinkingShimmer>Searching the documents…</ThinkingShimmer></p>}
+            {ex.error && <Notice variant="destructive">{ex.error}</Notice>}
             {ex.response && <Answer response={ex.response} />}
           </article>
         ))}
@@ -125,9 +122,9 @@ export function AssistantPanel() {
 
 function Answer({ response }: { response: AskResponse }) {
   return (
-    <div className={`rounded border p-3 ${STATUS_STYLE[response.status]}`}>
+    <div className={`rounded-2xl border p-4 ${STATUS_STYLE[response.status]}`}>
       {response.status === "not_found" && (
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber-800">
+        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-warning">
           Not in the documents
         </p>
       )}
@@ -136,22 +133,24 @@ function Answer({ response }: { response: AskResponse }) {
       {response.citations.length > 0 && (
         <ul className="mt-3 space-y-2">
           {response.citations.map((c, i) => (
-            <li key={i} className="border-l-2 border-blue-600 pl-2">
+            <li key={i} className="border-l-2 border-foreground/40 pl-3">
               <div className="font-medium">
                 [{c.label}] {c.document} · {c.section}
               </div>
-              <div className="text-slate-600">“{c.quote}”</div>
+              <div className="text-muted-foreground">“{c.quote}”</div>
             </li>
           ))}
         </ul>
       )}
 
-      <details className="mt-3 text-xs text-slate-600">
-        <summary className="cursor-pointer">
+      <Collapsible className="mt-3 text-xs text-muted-foreground">
+        <CollapsibleTrigger className="text-xs">
           {response.confidence ? `Confidence: ${response.confidence} · ` : ""}
           {response.retrieved.length} passages retrieved · {response.meta.provider}
-        </summary>
-        <ol className="mt-1 space-y-0.5">
+          <CollapsibleIndicator />
+        </CollapsibleTrigger>
+        <CollapsibleContent contentClassName="pt-2">
+        <ol className="space-y-0.5">
           {response.retrieved.map((r) => (
             <li key={r.label}>
               {r.label} · {r.document} · {r.section} ({r.score.toFixed(4)})
@@ -159,7 +158,8 @@ function Answer({ response }: { response: AskResponse }) {
           ))}
         </ol>
         {response.meta.note && <p className="mt-1">Note: {response.meta.note}</p>}
-      </details>
+        </CollapsibleContent>
+      </Collapsible>
     </div>
   );
 }

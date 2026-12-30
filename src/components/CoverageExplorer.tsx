@@ -3,8 +3,14 @@
 import type { Feature, MultiPolygon, Polygon } from "geojson";
 import type { Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
+import { Choice } from "@/components/Choice";
+import { Notice } from "@/components/Notice";
+import { Button } from "@/components/motion/button/base";
+import { InlineSlider } from "@/components/motion/range-slider-inline";
+import { LegendItem, MapPanel, Row } from "@/components/map/MapPanel";
 import { createAreaDraw, type AreaDraw } from "@/components/map/areaDraw";
 import { addSources, createMap, EMPTY, setSource } from "@/components/map/createMap";
+import { MAP_COLOURS } from "@/components/map/darkStyle";
 import { fetchJson } from "@/lib/fetchJson";
 import { areaKm2, coveredShare, isSelfCrossing, nearest } from "@/lib/geo";
 import type { Coverage, StationCollection } from "@/lib/stations/schema";
@@ -138,19 +144,19 @@ export function CoverageExplorer() {
 
     map.on("load", async () => {
       addSources(map, ["buffers", "covered", "gaps", "nearest", "stations"]);
-      map.addLayer({ id: "buffers", type: "fill", source: "buffers", paint: { "fill-color": "#0d9488", "fill-opacity": 0.14 } });
-      map.addLayer({ id: "covered", type: "fill", source: "covered", paint: { "fill-color": "#0d9488", "fill-opacity": 0.25 } });
-      map.addLayer({ id: "gaps", type: "fill", source: "gaps", paint: { "fill-color": "#ea580c", "fill-opacity": 0.4 } });
-      map.addLayer({ id: "nearest", type: "line", source: "nearest", paint: { "line-color": "#1d4ed8", "line-width": 2, "line-dasharray": [2, 1] } });
+      map.addLayer({ id: "buffers", type: "fill", source: "buffers", paint: { "fill-color": MAP_COLOURS.highlight, "fill-opacity": 0.16 } });
+      map.addLayer({ id: "covered", type: "fill", source: "covered", paint: { "fill-color": MAP_COLOURS.highlight, "fill-opacity": 0.2 } });
+      map.addLayer({ id: "gaps", type: "fill", source: "gaps", paint: { "fill-color": MAP_COLOURS.danger, "fill-opacity": 0.55 } });
+      map.addLayer({ id: "nearest", type: "line", source: "nearest", paint: { "line-color": "#ffffff", "line-width": 2, "line-dasharray": [2, 1] } });
       map.addLayer({
         id: "stations",
         type: "circle",
         source: "stations",
         paint: {
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2, 14, 6],
-          "circle-color": "#0f766e",
-          "circle-stroke-color": "#ffffff",
-          "circle-stroke-width": 1,
+          "circle-color": MAP_COLOURS.point,
+          "circle-stroke-color": MAP_COLOURS.halo,
+          "circle-stroke-width": 0.75,
         },
       });
       drawRef.current = createAreaDraw(map, {
@@ -221,48 +227,55 @@ export function CoverageExplorer() {
     updateDraft(drawRef.current?.current() ?? null);
   }
 
-  const buttonClass = (active: boolean) =>
-    `rounded px-2 py-1 ${active ? "bg-blue-600 text-white" : "bg-slate-100 hover:bg-slate-200"}`;
-
   return (
     <>
       <div ref={container} className="h-full w-full" />
-      <section className="absolute left-3 top-3 max-h-[calc(100%-1.5rem)] w-72 overflow-auto rounded-lg bg-white/95 p-3 text-sm shadow" aria-label="Coverage controls">
+      <MapPanel label="Coverage controls">
         <h1 className="font-semibold">Bike-share coverage, London</h1>
-        <p className="text-slate-600">{stationCount === null ? "Loading stations…" : `${stationCount} stations`}</p>
+        <p className="text-muted-foreground">{stationCount === null ? "Loading stations…" : `${stationCount} stations`}</p>
 
-        <label htmlFor="radius" className="mt-3 flex justify-between">
-          <span>Short ride to a station</span>
-          <span className="tabular-nums">{radius} m</span>
-        </label>
-        <input id="radius" type="range" min={100} max={1000} step={50} value={radius} onChange={(e) => changeRadius(Number(e.target.value))} className="w-full" />
+        <InlineSlider
+          className="mt-3"
+          label="Short ride"
+          aria-label="Short ride to a station"
+          min={100}
+          max={1000}
+          step={50}
+          value={radius}
+          onValueChange={changeRadius}
+          format={(v) => `${v} m`}
+          formatValueText={(v) => `${v} metres`}
+        />
 
-        <div className="mt-2 flex gap-1" role="group" aria-label="Tool">
-          <button type="button" aria-pressed={tool === "inspect"} className={buttonClass(tool === "inspect")} onClick={() => chooseTool("inspect")}>
-            Nearest station
-          </button>
-          <button type="button" aria-pressed={tool !== "inspect"} className={buttonClass(tool !== "inspect")} onClick={() => chooseTool("draw")}>
-            Study area
-          </button>
+        <div className="mt-3">
+          <Choice
+            label="Tool"
+            value={tool === "inspect" ? "inspect" : "draw"}
+            options={[
+              { value: "inspect", label: "Nearest station" },
+              { value: "draw", label: "Study area" },
+            ]}
+            onChange={chooseTool}
+          />
         </div>
-        <p className="mt-2 text-slate-600">
+        <p className="mt-2 text-muted-foreground">
           {tool === "inspect" && "Click the map to find the nearest station."}
           {tool === "draw" && "Click to add corners. Click the first corner or press Enter to finish."}
           {tool === "edit" && "Drag corners to reshape, midpoints to add a corner, or the area to move it."}
         </p>
         {tool === "edit" && (
-          <div className="mt-2 flex gap-1">
-            <button type="button" className={buttonClass(false)} onClick={() => chooseTool("draw")}>Redraw</button>
-            <button type="button" className={buttonClass(false)} onClick={() => chooseTool("inspect")}>Delete area</button>
+          <div className="mt-2 flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => chooseTool("draw")}>Redraw</Button>
+            <Button variant="outline" size="sm" onClick={() => chooseTool("inspect")}>Delete area</Button>
           </div>
         )}
 
         {inspection && (
-          <div className="mt-3 border-t border-slate-200 pt-2">
+          <div className="mt-3 border-t border-border-strong pt-3">
             <div className="font-medium">{inspection.name}</div>
             <div>{Math.round(inspection.metres)} m away in a straight line</div>
             {inspection.within !== null && (
-              <div className="text-slate-600">
+              <div className="text-muted-foreground">
                 {inspection.within} {inspection.within === 1 ? "station" : "stations"} within {radius} m
               </div>
             )}
@@ -270,11 +283,11 @@ export function CoverageExplorer() {
         )}
 
         {draft && (
-          <div className="mt-3 border-t border-slate-200 pt-2" aria-live="polite">
+          <div className="mt-3 space-y-0.5 border-t border-border-strong pt-3" aria-live="polite">
             <Row label="Study area" value={`${(coverage?.areaKm2 ?? draft.km2).toFixed(2)} km²`} />
             {!coverage && draft.share !== null && <Row label="Covered (estimate)" value={percent(draft.share)} />}
             {tool === "edit" && draft.selfCrossing && (
-              <p className="mt-1 text-amber-800">The outline crosses itself. Move a corner to fix it.</p>
+              <Notice variant="warning">The outline crosses itself. Move a corner to fix it.</Notice>
             )}
             {coverage && (
               <>
@@ -285,31 +298,14 @@ export function CoverageExplorer() {
             )}
           </div>
         )}
-        {error && <p className="mt-2 text-red-700">{error}</p>}
+        {error && <div className="mt-3"><Notice variant="destructive">{error}</Notice></div>}
 
-        <div className="mt-3 flex gap-3 border-t border-slate-200 pt-2 text-xs text-slate-600">
-          <Key colour="#0d9488" label="Covered" />
-          <Key colour="#ea580c" label="Gap in study area" />
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-border-strong pt-3 text-xs text-muted-foreground">
+          <LegendItem colour={MAP_COLOURS.point} label="Station" />
+          <LegendItem colour={MAP_COLOURS.highlight} label="Covered" />
+          <LegendItem colour={MAP_COLOURS.danger} label="Gap" />
         </div>
-      </section>
+      </MapPanel>
     </>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-2">
-      <span className="text-slate-600">{label}</span>
-      <span className="tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-function Key({ colour, label }: { colour: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1">
-      <span className="inline-block h-2.5 w-2.5 rounded-sm opacity-60" style={{ background: colour }} />
-      {label}
-    </span>
   );
 }

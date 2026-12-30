@@ -4,7 +4,12 @@ import type { Polygon } from "geojson";
 import type { Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { createAreaDraw, type AreaDraw } from "@/components/map/areaDraw";
+import { Choice } from "@/components/Choice";
+import { Notice } from "@/components/Notice";
+import { Button } from "@/components/motion/button/base";
+import { LegendItem, MapPanel } from "@/components/map/MapPanel";
 import { addSources, createMap, EMPTY, setSource, showPopup } from "@/components/map/createMap";
+import { MAP_COLOURS } from "@/components/map/darkStyle";
 import { fetchJson } from "@/lib/fetchJson";
 import { areaKm2, countInside, isSelfCrossing, searchCircle } from "@/lib/geo";
 import type { SensorFeatureCollection, SensorProperties } from "@/lib/sensors/schema";
@@ -114,19 +119,19 @@ export function SensorMap() {
         id: "search-area-fill",
         type: "fill",
         source: "search-area",
-        paint: { "fill-color": "#2563eb", "fill-opacity": 0.08 },
+        paint: { "fill-color": "#ffffff", "fill-opacity": 0.08 },
       });
       map.addLayer({
         id: "search-area-line",
         type: "line",
         source: "search-area",
-        paint: { "line-color": "#2563eb", "line-width": 1.5, "line-dasharray": [2, 2] },
+        paint: { "line-color": "#ffffff", "line-width": 1.5, "line-dasharray": [2, 2] },
       });
       map.addLayer({
         id: "nearby-halo",
         type: "circle",
         source: "nearby",
-        paint: { "circle-radius": 13, "circle-color": "#2563eb", "circle-opacity": 0.25 },
+        paint: { "circle-radius": 13, "circle-color": "#ffffff", "circle-opacity": 0.3 },
       });
       map.addLayer({
         id: "sensors",
@@ -135,13 +140,13 @@ export function SensorMap() {
         paint: {
           "circle-radius": 7,
           "circle-stroke-width": 2,
-          "circle-stroke-color": "#ffffff",
+          "circle-stroke-color": MAP_COLOURS.halo,
           // Bands follow the PM2.5 alert thresholds in the corpus (35 / 55 µg/m³).
           "circle-color": [
             "case",
             ["==", ["get", "pm25Mean24h"], null],
-            "#94a3b8",
-            ["step", ["get", "pm25Mean24h"], "#16a34a", 35, "#d97706", 55, "#dc2626"],
+            MAP_COLOURS.muted,
+            ["step", ["get", "pm25Mean24h"], MAP_COLOURS.highlight, 35, MAP_COLOURS.point, 55, MAP_COLOURS.danger],
           ],
         },
       });
@@ -207,65 +212,62 @@ export function SensorMap() {
     if (centreRef.current) void searchAround(...centreRef.current, next);
   }
 
-  const buttonClass = (active: boolean) =>
-    `rounded px-2 py-1 ${active ? "bg-blue-600 text-white" : "bg-slate-100 hover:bg-slate-200"}`;
-
   return (
     <>
       {/* Sized explicitly: MapLibre's CSS sets position: relative on this element. */}
       <div ref={container} className="h-full w-full" />
-      <div className="absolute left-3 top-3 max-h-[calc(100%-1.5rem)] w-64 overflow-auto rounded-lg bg-white/95 p-3 text-sm shadow">
-        <div className="font-semibold">Find sensors</div>
-        <div className="mt-2 flex gap-1" role="group" aria-label="Search tool">
-          <button type="button" aria-pressed={tool === "radius"} className={buttonClass(tool === "radius")} onClick={() => chooseTool("radius")}>
-            Near a point
-          </button>
-          <button type="button" aria-pressed={tool !== "radius"} className={buttonClass(tool !== "radius")} onClick={() => chooseTool("draw")}>
-            Draw an area
-          </button>
+      <MapPanel label="Sensor search">
+        <h2 className="font-semibold">Find sensors</h2>
+        <div className="mt-2">
+          <Choice
+            label="Search tool"
+            value={tool === "radius" ? "radius" : "draw"}
+            options={[
+              { value: "radius", label: "Near a point" },
+              { value: "draw", label: "Draw an area" },
+            ]}
+            onChange={chooseTool}
+          />
         </div>
 
         {tool === "radius" && (
           <>
-            <p className="mt-2 text-slate-600">Click the map to list sensors within the radius.</p>
-            <div className="mt-2 flex gap-1" role="group" aria-label="Search radius">
-              {RADII_M.map((r) => (
-                <button key={r} type="button" onClick={() => changeRadius(r)} aria-pressed={radius === r} className={buttonClass(radius === r)}>
-                  {r / 1000} km
-                </button>
-              ))}
-            </div>
+            <p className="my-2 text-muted-foreground">Click the map to list sensors within the radius.</p>
+            <Choice
+              label="Search radius"
+              value={String(radius)}
+              options={RADII_M.map((r) => ({ value: String(r), label: `${r / 1000} km` }))}
+              onChange={(r) => changeRadius(Number(r))}
+            />
           </>
         )}
         {tool === "draw" && (
-          <p className="mt-2 text-slate-600">
+          <p className="mt-2 text-muted-foreground">
             Click to add corners. Click the first corner or press Enter to finish.
           </p>
         )}
         {tool === "edit" && (
           <>
-            <p className="mt-2 text-slate-600">
+            <p className="my-2 text-muted-foreground">
               Drag corners to reshape, midpoints to add a corner, or the area to move it.
             </p>
-            <button type="button" className={`mt-2 ${buttonClass(false)}`} onClick={() => chooseTool("draw")}>
+            <Button variant="outline" size="sm" onClick={() => chooseTool("draw")}>
               Delete area and redraw
-            </button>
+            </Button>
           </>
         )}
 
         {draft && (
-          <div className="mt-3 border-t border-slate-200 pt-2">
+          <div className="mt-3 border-t border-border-strong pt-3">
             <span className="tabular-nums">{draft.km2.toFixed(2)} km²</span>, {draft.inside}{" "}
             {draft.inside === 1 ? "sensor" : "sensors"} inside
             {tool === "edit" && draft.selfCrossing && (
-              <p className="mt-1 text-amber-800">
-                The outline crosses itself. Move a corner to fix it.
-              </p>
+              <Notice variant="warning">The outline crosses itself. Move a corner to fix it.</Notice>
             )}
           </div>
         )}
         {results && (
-          <div className="mt-3 border-t border-slate-200 pt-2">
+          <div className="mt-3 border-t border-border-strong pt-3">
             <div className="font-medium">
               {results.sensors.length} {results.title}
             </div>
@@ -273,7 +275,7 @@ export function SensorMap() {
               {results.sensors.map((s) => (
                 <li key={s.id} className="flex justify-between gap-2">
                   <span className="truncate">{s.name}</span>
-                  <span className="shrink-0 tabular-nums text-slate-500">
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
                     {s.distanceM === undefined ? s.model : `${s.distanceM} m`}
                   </span>
                 </li>
@@ -281,24 +283,15 @@ export function SensorMap() {
             </ul>
           </div>
         )}
-        {error && <p className="mt-2 text-red-700">{error}</p>}
-        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-slate-200 pt-2 text-xs text-slate-600">
-          <Legend colour="#16a34a" label="≤ 35" />
-          <Legend colour="#d97706" label="35–55" />
-          <Legend colour="#dc2626" label="> 55" />
-          <Legend colour="#94a3b8" label="no data" />
+        {error && <div className="mt-3"><Notice variant="destructive">{error}</Notice></div>}
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-border-strong pt-3 text-xs text-muted-foreground">
+          <LegendItem colour={MAP_COLOURS.highlight} label="≤ 35" />
+          <LegendItem colour={MAP_COLOURS.point} label="35–55" />
+          <LegendItem colour={MAP_COLOURS.danger} label="> 55" />
+          <LegendItem colour={MAP_COLOURS.muted} label="no data" />
           <span className="w-full">PM2.5 24 h mean, µg/m³</span>
         </div>
-      </div>
+      </MapPanel>
     </>
-  );
-}
-
-function Legend({ colour, label }: { colour: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1">
-      <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: colour }} />
-      {label}
-    </span>
   );
 }
